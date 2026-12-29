@@ -77,7 +77,7 @@ const skyUniforms = {
 };
 
 const sky = new THREE.Mesh(
-  new THREE.SphereGeometry(420, 32, 20),
+  new THREE.SphereGeometry(950, 32, 20),
   new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
@@ -155,7 +155,7 @@ const waterUniforms = {
 };
 
 const water = new THREE.Mesh(
-  new THREE.PlaneGeometry(620, 620, 220, 220),
+  new THREE.PlaneGeometry(1400, 1400, 220, 220),
   new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
     uniforms: waterUniforms,
@@ -303,7 +303,7 @@ const water = new THREE.Mesh(
           col += uSunColor * pow(max(dot(nn, halfDir), 0.0), 90.0) * 0.8;
           float dist = length(cameraPosition - vWorld);
           col = mix(col, uFogColor, smoothstep(uFogNear, uFogFar, dist));
-          if (length(vWorld.xz) > 300.0) discard;
+          if (length(vWorld.xz) > 680.0) discard;
           gl_FragColor = vec4(col, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -363,9 +363,9 @@ const water = new THREE.Mesh(
         float fogFactor = smoothstep(uFogNear, uFogFar, dist);
         col = mix(col, uFogColor, fogFactor);
         // Round world, no square corners: fade the rim into the horizon.
-        float rim = smoothstep(250.0, 295.0, length(vWorld.xz));
+        float rim = smoothstep(560.0, 670.0, length(vWorld.xz));
         col = mix(col, uFogColor, rim);
-        if (length(vWorld.xz) > 300.0) discard;
+        if (length(vWorld.xz) > 680.0) discard;
 
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
@@ -394,7 +394,7 @@ const seabedUniforms = {
   uCausticBlur: { value: 0.45 },
 };
 const seabed = new THREE.Mesh(
-  new THREE.PlaneGeometry(620, 620, 160, 160),
+  new THREE.PlaneGeometry(1400, 1400, 160, 160),
   new THREE.ShaderMaterial({
     // Double-sided so the sand never vanishes when the camera dips
     // below a dune crest while diving.
@@ -493,7 +493,7 @@ const seabed = new THREE.Mesh(
         col *= 0.72 + diff * 0.5;
         float dist = length(cameraPosition - vWorld);
         col = mix(col, uFogColor, smoothstep(uFogNear, uFogFar * 1.5, dist));
-        if (length(vWorld.xz) > 300.0) discard;
+        if (length(vWorld.xz) > 680.0) discard;
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -698,7 +698,7 @@ function makeIsland({ x, z, radius, height, seed }) {
   };
   // River path from the lake to the south-west coast.
   const riverPath = [
-    [-9, -56], [-20, -32], [-15, -9], [-32, 15], [-50, 38], [-76, 58], [-108, 76],
+    [-18, -112], [-40, -64], [-30, -18], [-64, 30], [-100, 76], [-152, 116], [-216, 152],
   ];
   const riverDist = (lx, lz) => {
     let best = 1e9;
@@ -727,17 +727,17 @@ function makeIsland({ x, z, radius, height, seed }) {
     // Lowland plain base with gentle undulation.
     let h = 0.16 + 0.1 * fbm2(lx * 0.03 + seed, lz * 0.03);
     // Highlands: several hill masses.
-    h += 0.85 * gauss(lx, lz, -76, -62, 50);
-    h += 0.7 * gauss(lx, lz, 70, -44, 44);
-    h += 0.95 * gauss(lx, lz, 44, 62, 52);
-    h += 0.55 * gauss(lx, lz, -58, 70, 38);
+    h += 0.85 * gauss(lx, lz, -152, -124, 100);
+    h += 0.7 * gauss(lx, lz, 140, -88, 88);
+    h += 0.95 * gauss(lx, lz, 88, 124, 104);
+    h += 0.55 * gauss(lx, lz, -116, 140, 76);
     h += 0.4 * Math.pow(fbm2(lx * 0.025 + seed * 5, lz * 0.025), 2);
     h *= shore;
     // Lake basin carved into the north-center.
-    h -= 0.34 * gauss(lx, lz, -9, -62, 25) * shore;
+    h -= 0.34 * gauss(lx, lz, -18, -124, 50) * shore;
     // River channel carved from lake to coast.
     const rd = riverDist(lx, lz);
-    h -= 0.16 * Math.exp(-(rd * rd) / 34) * shore;
+    h -= 0.16 * Math.exp(-(rd * rd) / 120) * shore;
     return Math.max(0, h);
   };
 
@@ -858,7 +858,7 @@ function makeIsland({ x, z, radius, height, seed }) {
 
   // Lake surface sitting in the basin.
   lakeMesh = new THREE.Mesh(
-    new THREE.CircleGeometry(23, 48),
+    new THREE.CircleGeometry(46, 48),
     new THREE.MeshStandardMaterial({
       color: 0x1e9ec4,
       roughness: 0.12,
@@ -867,13 +867,13 @@ function makeIsland({ x, z, radius, height, seed }) {
     }),
   );
   lakeMesh.rotation.x = -Math.PI / 2;
-  lakeMesh.position.set(x - 9, 0.62, z - 62);
+  lakeMesh.position.set(x - 18, 0.62, z - 124);
   scene.add(lakeMesh);
   return mesh;
 }
 
 const islands = [
-  makeIsland({ x: 0, z: -85, radius: 155, height: 12, seed: 1.7 }),
+  makeIsland({ x: 0, z: -170, radius: 310, height: 15, seed: 1.7 }),
 ];
 
 // ------------------------------------------------------------- bubbles
@@ -912,7 +912,7 @@ scene.add(bubbleMesh);
 const MIN_PHI = 0.06;
 const MAX_PHI = 1.94;
 const MIN_RADIUS = 5;
-const MAX_RADIUS = 360;
+const MAX_RADIUS = 720;
 const orbit = {
   theta: 0.35,
   phi: 1.08, // from vertical; smaller looks more downward
@@ -1168,7 +1168,7 @@ function animate() {
   const underwaterK = THREE.MathUtils.clamp((0.4 - camera.position.y) / 1.6, 0, 1);
   skyUniforms.uUnderwater.value = underwaterK;
   const fogNear = THREE.MathUtils.lerp(90, 26, underwaterK);
-  const fogFar = THREE.MathUtils.lerp(320, 190, underwaterK);
+  const fogFar = THREE.MathUtils.lerp(700, 190, underwaterK);
   waterUniforms.uFogNear.value = fogNear;
   waterUniforms.uFogFar.value = fogFar;
   seabedUniforms.uFogNear.value = fogNear;
