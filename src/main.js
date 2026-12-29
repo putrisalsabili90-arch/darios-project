@@ -1166,20 +1166,21 @@ function buildDario() {
   g.add(hips);
 
   // Chubby torso: red t-shirt under denim overalls with bib pocket.
-  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.42, 28, 22), denim);
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.44, 36, 26), denim);
   belly.position.y = 0.22;
-  belly.scale.set(1.08, 1.05, 0.88);
+  belly.scale.set(1.05, 1.0, 0.9);
   hips.add(belly);
   const shirt = new THREE.Mesh(new THREE.SphereGeometry(0.4, 28, 22), red);
   shirt.position.y = 0.58;
   shirt.scale.set(1.12, 0.82, 0.86);
   hips.add(shirt);
-  const bib = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.44, 0.08), denim);
-  bib.position.set(0, 0.4, 0.32);
-  bib.rotation.x = -0.08;
+  const bib = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 0.46, 24, 1, false, -0.55, 1.1), denim);
+  bib.position.set(0, 0.4, 0.02);
+  bib.rotation.y = Math.PI;
   hips.add(bib);
-  const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.2, 0.03), denim);
-  pocket.position.set(0, 0.34, 0.37);
+  const pocket = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.45, 0.2, 24, 1, false, -0.3, 0.6), denim);
+  pocket.position.set(0, 0.33, 0.02);
+  pocket.rotation.y = Math.PI;
   hips.add(pocket);
   for (const sx of [-0.2, 0.2]) {
     const strap = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.42, 0.06), denim);
@@ -1197,15 +1198,15 @@ function buildDario() {
   const head = new THREE.Group();
   head.position.y = 1.08;
   hips.add(head);
-  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.38, 32, 24), skin);
-  skull.scale.set(1, 0.96, 0.94);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.4, 40, 28), skin);
+  skull.scale.set(1.02, 0.95, 0.95);
   head.add(skull);
   const cheeks = new THREE.Mesh(new THREE.SphereGeometry(0.3, 24, 18), skin);
   cheeks.position.set(0, -0.16, 0.1);
   cheeks.scale.set(1.05, 0.75, 0.9);
   head.add(cheeks);
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.14, 20, 16), skin);
-  nose.position.set(0, -0.02, 0.38);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.125, 24, 18), skin);
+  nose.position.set(0, -0.03, 0.39);
   nose.scale.set(1, 0.9, 1.1);
   head.add(nose);
   for (const sx of [-0.14, 0.14]) {
@@ -1274,7 +1275,7 @@ function buildDario() {
   const makeArm = (side) => {
     const shoulder = new THREE.Group();
     shoulder.position.set(0.46 * side, 0.72, 0);
-    const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.15, 0.18, 6, 14), red);
+    const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.165, 0.16, 8, 16), red);
     sleeve.position.y = -0.14;
     shoulder.add(sleeve);
     const elbow = new THREE.Group();
@@ -1297,7 +1298,7 @@ function buildDario() {
   const makeLeg = (side) => {
     const hip = new THREE.Group();
     hip.position.set(0.19 * side, -0.02, 0);
-    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.28, 6, 14), denim);
+    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.185, 0.24, 8, 16), denim);
     thigh.position.y = -0.22;
     hip.add(thigh);
     const knee = new THREE.Group();
@@ -1308,7 +1309,7 @@ function buildDario() {
     knee.add(shin);
     const boot = new THREE.Mesh(new THREE.SphereGeometry(0.16, 18, 14), brown);
     boot.position.set(0, -0.42, 0.09);
-    boot.scale.set(0.85, 0.55, 1.55);
+    boot.scale.set(0.95, 0.6, 1.7);
     knee.add(boot);
     hips.add(hip);
     return { hip, knee };
@@ -1342,10 +1343,16 @@ function spawnDario() {
   player.pos.y = Math.max(terrainHeightAt(player.pos.x, player.pos.z), 0.2);
   player.velY = 0;
   player.heading = Math.PI;
-  orbit.target.set(player.pos.x, player.pos.y + 2, player.pos.z);
+  orbit.target.set(player.pos.x, player.pos.y + 2.2, player.pos.z);
   orbit.radius = camDist;
-  orbit.phi = 1.22;
+  orbit.phi = 1.18;
+  orbit.theta = player.heading + Math.PI;
   povHeight = 0;
+  const povSlider = document.getElementById("s-povHeight");
+  if (povSlider) {
+    povSlider.value = "0";
+    document.getElementById("v-povHeight").textContent = "0 m";
+  }
 }
 
 function updatePlayer(dt) {
@@ -1586,7 +1593,7 @@ function animate() {
     Math.max(orbit.target.y + orbit.radius * Math.cos(orbit.phi), -1.7),
     orbit.target.z + orbit.radius * sinPhi * Math.cos(orbit.theta),
   );
-  camera.position.y = THREE.MathUtils.lerp(camera.position.y, -0.95, zoomDiveK);
+  if (!player.group) camera.position.y = THREE.MathUtils.lerp(camera.position.y, -0.95, zoomDiveK);
   camera.position.y += povHeight;
   const lookTarget = orbit.target.clone();
   lookTarget.y += povHeight;
