@@ -1222,14 +1222,14 @@ function buildDario() {
   const head = new THREE.Group();
   head.position.y = 1.08;
   hips.add(head);
-  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.4, 40, 28), skin);
+  const headProfile = [
+    [0.02, -0.38], [0.2, -0.36], [0.33, -0.26], [0.4, -0.08],
+    [0.41, 0.08], [0.38, 0.24], [0.3, 0.36], [0.16, 0.43], [0.02, 0.45],
+  ].map(([x, y]) => new THREE.Vector2(x, y));
+  const skull = new THREE.Mesh(new THREE.LatheGeometry(headProfile, 40), skin);
   skull.scale.set(1.02, 0.95, 0.95);
   head.add(skull);
   addCollision(head, new THREE.SphereGeometry(0.43, 16, 12), 0, 0.02, 0, 1.02, 1.0, 0.98);
-  const cheeks = new THREE.Mesh(new THREE.SphereGeometry(0.3, 24, 18), skin);
-  cheeks.position.set(0, -0.16, 0.1);
-  cheeks.scale.set(1.05, 0.75, 0.9);
-  head.add(cheeks);
   const nose = new THREE.Mesh(new THREE.SphereGeometry(0.125, 24, 18), skin);
   nose.position.set(0, -0.03, 0.39);
   nose.scale.set(1, 0.9, 1.1);
