@@ -747,6 +747,7 @@ function makeIsland({ x, z, radius, height, seed, stretchX, stretchZ }) {
   geo.computeVertexNormals();
 
   const mat = new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
     uniforms: islandUniforms,
     vertexShader: /* glsl */ `
       uniform float uIslandScale;
