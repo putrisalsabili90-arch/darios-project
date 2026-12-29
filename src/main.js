@@ -1027,6 +1027,7 @@ function animate() {
   for (const cloud of clouds) cloud.sprite.visible = true;
   for (const ripple of ripples) ripple.ring.visible = true;
   for (const drop of droplets) drop.mesh.visible = true;
+  bubbleMesh.visible = underwaterK > 0.03 && bubbleAmount > 0;
 
   renderer.render(scene, camera);
 
