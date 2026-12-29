@@ -488,8 +488,11 @@ const seabed = new THREE.Mesh(
         col *= 0.96 + grain * 0.08;
         float ca = caustic(vWorld.xz * 1.1, uTime);
         col += vec3(0.85, 1.0, 1.0) * ca * 0.34 * uCaustics;
+        // Sun shading gives the terrain solid volume.
+        float diff = clamp(dot(normalize(vNormalW), normalize(vec3(-0.45, 0.8, 0.35))), 0.0, 1.0);
+        col *= 0.72 + diff * 0.5;
         float dist = length(cameraPosition - vWorld);
-        col = mix(col, uFogColor, smoothstep(uFogNear, uFogFar, dist));
+        col = mix(col, uFogColor, smoothstep(uFogNear, uFogFar * 1.5, dist));
         if (length(vWorld.xz) > 300.0) discard;
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
@@ -751,9 +754,9 @@ function makeIsland({ x, z, radius, height, seed, stretchX, stretchZ }) {
         float detail = fbm(vWorld.xz * 0.55);
         float detail2 = fbm(vWorld.xz * 0.08);
         vec3 sand = mix(vec3(0.96, 0.90, 0.76), vec3(1.0, 0.97, 0.88), detail);
-        vec3 grass = mix(vec3(0.24, 0.55, 0.26), vec3(0.45, 0.72, 0.32), detail2 * 0.7 + detail * 0.4);
+        vec3 grass = mix(vec3(0.16, 0.46, 0.20), vec3(0.36, 0.66, 0.26), detail2 * 0.7 + detail * 0.4);
         vec3 rock = mix(vec3(0.42, 0.40, 0.38), vec3(0.58, 0.55, 0.50), detail);
-        float beachTop = 0.55 * uBeachWidth;
+        float beachTop = 0.4 * uBeachWidth;
         vec3 col = sand;
         col = mix(col, grass, smoothstep(beachTop, beachTop + 0.9, vH + (detail2 - 0.5) * 0.8));
         float slope = 1.0 - clamp(vNormalW.y, 0.0, 1.0);
@@ -775,17 +778,17 @@ function makeIsland({ x, z, radius, height, seed, stretchX, stretchZ }) {
   });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.rotation.x = -Math.PI / 2;
-  mesh.position.set(x, -2.35, z);
+  mesh.position.set(x, -1.9, z);
   scene.add(mesh);
   return mesh;
 }
 
 const islands = [
-  makeIsland({ x: -10, z: -95, radius: 42, height: 9, seed: 1.7, stretchX: 1.25, stretchZ: 0.85 }),
-  makeIsland({ x: 95, z: -55, radius: 30, height: 7, seed: 4.2, stretchX: 0.8, stretchZ: 1.3 }),
-  makeIsland({ x: 80, z: 55, radius: 24, height: 5.5, seed: 7.9, stretchX: 1.4, stretchZ: 0.75 }),
-  makeIsland({ x: -95, z: 40, radius: 34, height: 8, seed: 11.3, stretchX: 0.9, stretchZ: 1.15 }),
-  makeIsland({ x: -35, z: 120, radius: 20, height: 4.5, seed: 15.6, stretchX: 1.1, stretchZ: 1.0 }),
+  makeIsland({ x: -10, z: -95, radius: 42, height: 20, seed: 1.7, stretchX: 1.25, stretchZ: 0.85 }),
+  makeIsland({ x: 95, z: -55, radius: 30, height: 16, seed: 4.2, stretchX: 0.8, stretchZ: 1.3 }),
+  makeIsland({ x: 80, z: 55, radius: 24, height: 12, seed: 7.9, stretchX: 1.4, stretchZ: 0.75 }),
+  makeIsland({ x: -95, z: 40, radius: 34, height: 18, seed: 11.3, stretchX: 0.9, stretchZ: 1.15 }),
+  makeIsland({ x: -35, z: 120, radius: 20, height: 10, seed: 15.6, stretchX: 1.1, stretchZ: 1.0 }),
 ];
 
 // ------------------------------------------------------------- bubbles
