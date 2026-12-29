@@ -1130,6 +1130,8 @@ let collisionMeshes = [];
 let secondaryMul = 1;
 let blobShadow = null;
 let shadowOpacity = 0.55;
+let squashMul = 1;
+let landSquash = 0;
 const player = {
   group: null,
   parts: {},
@@ -1146,7 +1148,20 @@ function buildDario() {
   const mat = (color, rough = 0.6) =>
     new THREE.MeshStandardMaterial({ color, roughness: rough });
   const skin = mat(0xffc79a, 0.5);
-  const red = mat(0xe0231f, 0.55);
+  const fabricCanvas = document.createElement("canvas");
+  fabricCanvas.width = fabricCanvas.height = 128;
+  const fctx = fabricCanvas.getContext("2d");
+  fctx.fillStyle = "#e0231f";
+  fctx.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 128; i += 2) {
+    fctx.fillStyle = i % 4 === 0 ? "rgba(255,255,255,0.06)" : "rgba(90,0,0,0.08)";
+    fctx.fillRect(i, 0, 1, 128);
+    fctx.fillRect(0, i, 128, 1);
+  }
+  const fabricTex = new THREE.CanvasTexture(fabricCanvas);
+  fabricTex.wrapS = fabricTex.wrapT = THREE.RepeatWrapping;
+  fabricTex.repeat.set(3, 3);
+  const red = new THREE.MeshStandardMaterial({ map: fabricTex, roughness: 0.75 });
   const white = mat(0xffffff, 0.45);
   const brown = mat(0x5d3317, 0.65);
   const gold = mat(0xd9a441, 0.35);
@@ -1162,6 +1177,16 @@ function buildDario() {
     dctx.fillRect(i, 0, 1, 256);
     dctx.fillRect(0, i, 256, 1);
   }
+  dctx.strokeStyle = "rgba(255,170,60,0.9)";
+  dctx.lineWidth = 3;
+  dctx.setLineDash([10, 7]);
+  for (const x of [32, 128, 224]) {
+    dctx.beginPath(); dctx.moveTo(x, 0); dctx.lineTo(x, 256); dctx.stroke();
+  }
+  for (const y of [64, 192]) {
+    dctx.beginPath(); dctx.moveTo(0, y); dctx.lineTo(256, y); dctx.stroke();
+  }
+  dctx.setLineDash([]);
   const denimTex = new THREE.CanvasTexture(denimCanvas);
   denimTex.wrapS = denimTex.wrapT = THREE.RepeatWrapping;
   denimTex.repeat.set(2, 2);
@@ -1437,12 +1462,18 @@ function updatePlayer(dt) {
   // Terrain collision: never sink into the island; float at sea level.
   const ground = Math.max(terrainHeightAt(player.pos.x, player.pos.z), -0.35);
   if (player.pos.y <= ground) {
+    if (!player.grounded && player.velY < -3) landSquash = 1;
     player.pos.y = ground;
     player.velY = 0;
     player.grounded = true;
   }
   player.group.position.set(player.pos.x, player.pos.y + 0.13 * charSizeMul, player.pos.z);
   player.group.rotation.y = player.heading;
+  landSquash = Math.max(0, landSquash - dt * 5);
+  const stretch = player.grounded ? 0 : THREE.MathUtils.clamp(player.velY * 0.012, -0.08, 0.14);
+  const sy = 1 - landSquash * 0.16 * squashMul + stretch * squashMul;
+  const sxz = 1 + landSquash * 0.12 * squashMul - stretch * 0.5 * squashMul;
+  player.group.scale.set(1.6 * charSizeMul * sxz, 1.6 * charSizeMul * sy, 1.6 * charSizeMul * sxz);
   if (collisionHelper) collisionHelper.position.copy(player.pos);
   if (blobShadow) {
     const groundY = Math.max(terrainHeightAt(player.pos.x, player.pos.z), -0.3);
@@ -1590,6 +1621,7 @@ bindSlider("camDist", (v) => `${Math.round(v)} m`, (v) => {
 document.getElementById("spawnDario").addEventListener("click", spawnDario);
 bindSlider("secondary", times, (v) => { secondaryMul = v; });
 bindSlider("shadow", (v) => `${Math.round(v)}%`, (v) => { shadowOpacity = v / 100; });
+bindSlider("squash", times, (v) => { squashMul = v; });
 document.getElementById("s-showCollision").addEventListener("change", (e) => {
   showCollision = e.target.checked;
   if (collisionHelper) collisionHelper.visible = showCollision;
