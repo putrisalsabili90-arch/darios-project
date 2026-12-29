@@ -1127,6 +1127,7 @@ let camDist = 11;
 let showCollision = false;
 let collisionHelper = null;
 let collisionMeshes = [];
+let secondaryMul = 1;
 const player = {
   group: null,
   parts: {},
@@ -1183,7 +1184,11 @@ function buildDario() {
   g.add(hips);
 
   // Chubby torso: red t-shirt under denim overalls with bib pocket.
-  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.44, 36, 26), denim);
+  const bellyProfile = [
+    [0.02, -0.42], [0.3, -0.4], [0.43, -0.28], [0.47, -0.05],
+    [0.45, 0.18], [0.38, 0.36], [0.26, 0.46], [0.02, 0.5],
+  ].map(([x, y]) => new THREE.Vector2(x, y));
+  const belly = new THREE.Mesh(new THREE.LatheGeometry(bellyProfile, 36), denim);
   belly.position.y = 0.22;
   belly.scale.set(1.05, 1.0, 0.9);
   hips.add(belly);
@@ -1342,6 +1347,8 @@ function buildDario() {
   player.parts = {
     hips,
     head,
+    mustaches: head.children.filter((c) => c.geometry && c.geometry.type === "TorusGeometry"),
+    cap: capTop,
     armL: makeArm(-1),
     armR: makeArm(1),
     legL: makeLeg(-1),
@@ -1465,6 +1472,11 @@ function updatePlayer(dt) {
     P.hips.rotation.z = Math.sin(t) * 0.05 * Math.min(b, 1);
   }
   P.head.rotation.y = Math.sin(clockTime * 0.5) * 0.08 * (1 - Math.min(b, 1));
+  // Secondary motion: mustache and cap lag behind body movement (spring).
+  const bounce = Math.sin(t * 2) * 0.06 * b * secondaryMul
+    + THREE.MathUtils.clamp(-player.velY * 0.02, -0.15, 0.2) * secondaryMul;
+  if (P.mustaches) for (const mo of P.mustaches) mo.rotation.x = bounce;
+  if (P.cap) P.cap.rotation.x = bounce * 0.5;
   // Camera follows the character.
   orbit.target.x += (player.pos.x - orbit.target.x) * Math.min(1, dt * 8);
   orbit.target.z += (player.pos.z - orbit.target.z) * Math.min(1, dt * 8);
@@ -1551,6 +1563,7 @@ bindSlider("camDist", (v) => `${Math.round(v)} m`, (v) => {
   if (player.group) orbit.radius = v;
 });
 document.getElementById("spawnDario").addEventListener("click", spawnDario);
+bindSlider("secondary", times, (v) => { secondaryMul = v; });
 document.getElementById("s-showCollision").addEventListener("change", (e) => {
   showCollision = e.target.checked;
   if (collisionHelper) collisionHelper.visible = showCollision;

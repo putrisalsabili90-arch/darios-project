@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0b6e8c" />
   <title>Dario's Project — Prototype 0.1 "Air"</title>
   <meta name="description" content="Prototype laut open world 3D bergaya Pixar untuk Dario's Project. Air dulu, daratan kemudian." />
-  <link rel="stylesheet" href="./src/style.css?v=61" />
+  <link rel="stylesheet" href="./src/style.css?v=62" />
   <script type="importmap">
     {
       "imports": {
@@ -127,6 +127,9 @@
       <input id="s-showCollision" type="checkbox" />
       <span>Tampilkan collision</span>
     </label>
+    <label>Gerakan sekunder <span id="v-secondary"></span>
+      <input id="s-secondary" type="range" min="0" max="2.5" step="0.05" value="1" />
+    </label>
     <p class="panel-note">Geser untuk mengubah airnya langsung. Zoom in + drag ke bawah untuk menyelam.</p>
   </aside>
 
@@ -135,6 +138,6 @@
     <p>Menuangkan lautnya…</p>
   </div>
 
-  <script type="module" src="./src/main.js?v=61"></script>
+  <script type="module" src="./src/main.js?v=62"></script>
 </body>
 </html>
