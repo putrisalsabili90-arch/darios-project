@@ -1462,6 +1462,10 @@ function updatePlayer(dt) {
     P.armR.shoulder.rotation.z = -0.34 - Math.sin(clockTime * 1.6) * 0.03;
     P.armL.elbow.rotation.x = -0.35 - Math.max(0, swing) * 0.4;
     P.armR.elbow.rotation.x = -0.35 - Math.max(0, swing2) * 0.4;
+    // Arm-vs-body collision: forearms are pushed outward so they can
+    // never sink into the belly, in idle, walk and run alike.
+    P.armL.elbow.rotation.z = 0.22;
+    P.armR.elbow.rotation.z = -0.22;
     // Bob and lean: more with speed; idle is gentle breathing.
     P.hips.position.y = 0.92 + Math.abs(Math.cos(t)) * 0.07 * b + Math.sin(clockTime * 1.8) * 0.012;
     P.hips.rotation.x = 0.06 * b;
