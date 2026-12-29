@@ -18,23 +18,7 @@
 <body>
   <canvas id="scene" aria-label="Laut 3D interaktif"></canvas>
 
-  <header class="hud hud-top">
-    <div class="title-card">
-      <p class="eyebrow">Dario's Project · Prototype 0.1</p>
-      <h1>Air</h1>
-      <p class="subtitle">Laut dulu. Pulau kemudian.</p>
-    </div>
-    <div class="stats" aria-live="polite">
-      <span id="fps">-- FPS</span>
-      <span class="dot" aria-hidden="true"></span>
-      <span id="quality">Kualitas: Tinggi</span>
-    </div>
-  </header>
-
-  <footer class="hud hud-bottom">
-    <p class="hint">Seret untuk melihat sekeliling · Cubit untuk zoom · Ketuk air untuk membuat riak</p>
-    <button id="sunsetToggle" type="button" aria-pressed="false">🌇 Mode senja</button>
-  </footer>
+  <button id="sunsetToggle" type="button" aria-pressed="false" aria-label="Mode senja">🌇</button>
 
   <div id="loading" role="status">
     <div class="drop" aria-hidden="true"></div>

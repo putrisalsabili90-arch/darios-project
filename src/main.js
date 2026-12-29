@@ -5,8 +5,6 @@ import * as THREE from "three";
 
 const canvas = document.getElementById("scene");
 const loading = document.getElementById("loading");
-const fpsEl = document.getElementById("fps");
-const qualityEl = document.getElementById("quality");
 const sunsetButton = document.getElementById("sunsetToggle");
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
@@ -458,7 +456,8 @@ function tapWater(clientX, clientY) {
 sunsetButton.addEventListener("click", () => {
   sunsetTarget = sunsetTarget === 0 ? 1 : 0;
   sunsetButton.setAttribute("aria-pressed", String(sunsetTarget === 1));
-  sunsetButton.textContent = sunsetTarget === 1 ? "☀️ Mode siang" : "🌇 Mode senja";
+  sunsetButton.textContent = sunsetTarget === 1 ? "☀️" : "🌇";
+  sunsetButton.setAttribute("aria-label", sunsetTarget === 1 ? "Mode siang" : "Mode senja");
 });
 
 function applyPalette(mix) {
@@ -605,13 +604,11 @@ function animate() {
   frames += 1;
   fpsTimer += dt;
   if (fpsTimer >= 0.75) {
-    const fps = Math.round(frames / fpsTimer);
-    fpsEl.textContent = `${fps} FPS`;
+    const fps = frames / fpsTimer;
     if (fps < 42 && pixelRatio > 1) {
       pixelRatio = Math.max(1, pixelRatio - 0.5);
       renderer.setPixelRatio(pixelRatio);
       resize();
-      qualityEl.textContent = pixelRatio >= 1.5 ? "Kualitas: Sedang" : "Kualitas: Ringan";
     }
     frames = 0;
     fpsTimer = 0;

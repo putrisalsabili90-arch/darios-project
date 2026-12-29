@@ -30,107 +30,20 @@ body {
   cursor: grabbing;
 }
 
-.hud {
-  position: fixed;
-  left: max(16px, env(safe-area-inset-left));
-  right: max(16px, env(safe-area-inset-right));
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  pointer-events: none;
-  z-index: 2;
-}
-
-.hud-top {
-  top: max(16px, env(safe-area-inset-top));
-}
-
-.hud-bottom {
-  bottom: max(16px, env(safe-area-inset-bottom));
-  align-items: flex-end;
-}
-
-.title-card {
-  padding: 14px 18px 15px;
-  border-radius: 22px;
-  background: rgba(255, 255, 255, 0.72);
-  box-shadow: 0 12px 32px rgba(4, 72, 96, 0.18);
-  backdrop-filter: blur(14px) saturate(1.4);
-  -webkit-backdrop-filter: blur(14px) saturate(1.4);
-  color: #083b4c;
-}
-
-.eyebrow {
-  margin: 0;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: #0b7d99;
-}
-
-.title-card h1 {
-  margin: 2px 0 0;
-  font-size: clamp(34px, 7vw, 52px);
-  line-height: 0.95;
-  letter-spacing: -0.02em;
-}
-
-.subtitle {
-  margin: 6px 0 0;
-  font-size: 14px;
-  font-weight: 650;
-  color: #17647c;
-}
-
-.stats {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 13px;
-  border-radius: 999px;
-  background: rgba(6, 62, 82, 0.55);
-  color: #eaf9ff;
-  font-size: 12px;
-  font-weight: 750;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  white-space: nowrap;
-}
-
-.stats .dot {
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: rgba(234, 249, 255, 0.65);
-}
-
-.hint {
-  margin: 0;
-  max-width: min(560px, 72vw);
-  padding: 10px 14px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.66);
-  color: #0a4a5f;
-  font-size: 13px;
-  font-weight: 650;
-  line-height: 1.35;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-}
-
+/* No HUD cards. One small round button only, so the sea fills the screen. */
 #sunsetToggle {
-  pointer-events: auto;
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 2;
+  width: 52px;
+  height: 52px;
   border: 0;
-  border-radius: 999px;
-  padding: 12px 16px;
-  background: #ffcf5c;
-  color: #5c3a00;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 850;
-  box-shadow: 0 10px 24px rgba(92, 58, 0, 0.25);
+  border-radius: 50%;
+  background: rgba(255, 207, 92, 0.92);
+  font-size: 24px;
+  line-height: 1;
+  box-shadow: 0 8px 20px rgba(92, 58, 0, 0.28);
   cursor: pointer;
   transition: transform 160ms ease, background 160ms ease;
 }
@@ -140,8 +53,7 @@ body {
 }
 
 #sunsetToggle[aria-pressed="true"] {
-  background: #ff9d76;
-  color: #5c2400;
+  background: rgba(255, 157, 118, 0.95);
 }
 
 #loading {
@@ -180,24 +92,4 @@ body {
 @keyframes bob {
   from { translate: 0 -4px; }
   to { translate: 0 5px; }
-}
-
-@media (max-width: 640px) {
-  .stats {
-    display: none;
-  }
-
-  .hint {
-    max-width: 58vw;
-    font-size: 12px;
-  }
-
-  .title-card {
-    padding: 11px 14px 12px;
-    border-radius: 18px;
-  }
-
-  .subtitle {
-    font-size: 13px;
-  }
 }
