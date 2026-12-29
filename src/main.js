@@ -957,17 +957,17 @@ canvas.addEventListener("pointermove", (event) => {
       const cosT = Math.cos(orbit.theta);
       orbit.target.x -= cosT * dx * k;
       orbit.target.z -= -sinT * dx * k;
-      // Shift+drag up/down raises and lowers the land itself.
-      const h = THREE.MathUtils.clamp(
-        islandUniforms.uIslandHeight.value - dy * 0.004 * panSpeed,
-        0.2,
-        6,
+      // Shift+drag up/down raises and lowers the POV itself, from the
+      // ground up to the sky. The island does not move.
+      povHeight = THREE.MathUtils.clamp(
+        povHeight - dy * orbit.radius * 0.004 * panSpeed,
+        0,
+        300,
       );
-      islandUniforms.uIslandHeight.value = h;
-      const heightSlider = document.getElementById("s-islandHeight");
-      if (heightSlider) {
-        heightSlider.value = String(h);
-        document.getElementById("v-islandHeight").textContent = `${h.toFixed(2)}×`;
+      const povSlider = document.getElementById("s-povHeight");
+      if (povSlider) {
+        povSlider.value = String(Math.round(povHeight));
+        document.getElementById("v-povHeight").textContent = `${Math.round(povHeight)} m`;
       }
       orbit.velTheta = 0;
       orbit.velPhi = 0;
@@ -1078,6 +1078,7 @@ window.addEventListener("keydown", (event) => {
     orbit.radius = 46;
     orbit.target.x = 0;
     orbit.target.z = -4;
+    povHeight = 0;
   }
   keysDown.add(key);
 });
@@ -1121,8 +1122,10 @@ bindSlider("islandHeight", times, (v) => { islandUniforms.uIslandHeight.value = 
 bindSlider("beach", times, (v) => { islandUniforms.uBeachWidth.value = v; });
 let camSpeed = 1;
 let panSpeed = 1;
+let povHeight = 0;
 bindSlider("camSpeed", times, (v) => { camSpeed = v; });
 bindSlider("panSpeed", times, (v) => { panSpeed = v; });
+bindSlider("povHeight", (v) => `${Math.round(v)} m`, (v) => { povHeight = v; });
 bindSlider("lake", times, (v) => {
   if (lakeMesh) {
     lakeMesh.position.y = 0.62 * v;
@@ -1203,7 +1206,10 @@ function animate() {
     orbit.target.z + orbit.radius * sinPhi * Math.cos(orbit.theta),
   );
   camera.position.y = THREE.MathUtils.lerp(camera.position.y, -0.95, zoomDiveK);
-  camera.lookAt(orbit.target);
+  camera.position.y += povHeight;
+  const lookTarget = orbit.target.clone();
+  lookTarget.y += povHeight;
+  camera.lookAt(lookTarget);
 
   // Underwater atmosphere: blue fog closes in, sky turns deep.
   const underwaterK = THREE.MathUtils.clamp((0.4 - camera.position.y) / 1.6, 0, 1);
