@@ -950,10 +950,21 @@ canvas.addEventListener("pointermove", (event) => {
   if (pointers.size === 1) {
     const dx = event.clientX - prev.x;
     const dy = event.clientY - prev.y;
-    orbit.velTheta = -dx * 0.00045;
-    orbit.velPhi = -dy * 0.00035;
-    orbit.theta -= dx * 0.0065;
-    orbit.phi = THREE.MathUtils.clamp(orbit.phi - dy * 0.005, MIN_PHI, MAX_PHI);
+    if (event.shiftKey) {
+      // Shift+drag pans across the world instead of orbiting.
+      const k = orbit.radius * 0.0016 * panSpeed;
+      const sinT = Math.sin(orbit.theta);
+      const cosT = Math.cos(orbit.theta);
+      orbit.target.x -= (cosT * dx - sinT * dy) * k;
+      orbit.target.z -= (-sinT * dx - cosT * dy) * k;
+      orbit.velTheta = 0;
+      orbit.velPhi = 0;
+    } else {
+      orbit.velTheta = -dx * 0.00045;
+      orbit.velPhi = -dy * 0.00035;
+      orbit.theta -= dx * 0.0065;
+      orbit.phi = THREE.MathUtils.clamp(orbit.phi - dy * 0.005, MIN_PHI, MAX_PHI);
+    }
   } else if (pointers.size === 2) {
     const [a, b] = [...pointers.values()];
     const dist = Math.hypot(a.x - b.x, a.y - b.y);
@@ -1053,6 +1064,8 @@ window.addEventListener("keydown", (event) => {
     orbit.theta = 0.35;
     orbit.phi = 1.08;
     orbit.radius = 46;
+    orbit.target.x = 0;
+    orbit.target.z = -4;
   }
   keysDown.add(key);
 });
@@ -1095,7 +1108,9 @@ bindSlider("islandSize", times, (v) => { islandUniforms.uIslandScale.value = v; 
 bindSlider("islandHeight", times, (v) => { islandUniforms.uIslandHeight.value = v; });
 bindSlider("beach", times, (v) => { islandUniforms.uBeachWidth.value = v; });
 let camSpeed = 1;
+let panSpeed = 1;
 bindSlider("camSpeed", times, (v) => { camSpeed = v; });
+bindSlider("panSpeed", times, (v) => { panSpeed = v; });
 bindSlider("lake", times, (v) => {
   if (lakeMesh) {
     lakeMesh.position.y = 0.62 * v;

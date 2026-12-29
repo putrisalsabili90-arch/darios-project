@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0b6e8c" />
   <title>Dario's Project — Prototype 0.1 "Air"</title>
   <meta name="description" content="Prototype laut open world 3D bergaya Pixar untuk Dario's Project. Air dulu, daratan kemudian." />
-  <link rel="stylesheet" href="./src/style.css?v=47" />
+  <link rel="stylesheet" href="./src/style.css?v=48" />
   <script type="importmap">
     {
       "imports": {
@@ -76,10 +76,14 @@
       <li><kbd>H</kbd> Buka / tutup panel</li>
       <li><kbd>Klik</kbd> Riak + percikan air</li>
       <li><kbd>Drag</kbd> Orbit 360°</li>
+      <li><kbd>Shift</kbd>+<kbd>Drag</kbd> Geser (pan)</li>
       <li><kbd>Scroll</kbd> Zoom tembus air</li>
     </ul>
     <label>Kecepatan kamera <span id="v-camSpeed"></span>
       <input id="s-camSpeed" type="range" min="0.3" max="3" step="0.05" value="1" />
+    </label>
+    <label>Kecepatan geser <span id="v-panSpeed"></span>
+      <input id="s-panSpeed" type="range" min="0.3" max="3" step="0.05" value="1" />
     </label>
     <p class="panel-note">Geser untuk mengubah airnya langsung. Zoom in + drag ke bawah untuk menyelam.</p>
   </aside>
@@ -89,6 +93,6 @@
     <p>Menuangkan lautnya…</p>
   </div>
 
-  <script type="module" src="./src/main.js?v=47"></script>
+  <script type="module" src="./src/main.js?v=48"></script>
 </body>
 </html>
