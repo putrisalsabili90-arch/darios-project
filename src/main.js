@@ -231,7 +231,7 @@ const water = new THREE.Mesh(
         // Refraction: sample the scene behind the surface, bent by the
         // wave normal, so the seabed wobbles and stays visible (bening).
         vec2 screenUv = (vClip.xy / vClip.w) * 0.5 + 0.5;
-        vec2 distort = n.xz * 0.055 + vec2(detail - 0.5, detail2 - 0.5) * 0.035;
+        vec2 distort = n.xz * 0.08 + vec2(detail - 0.5, detail2 - 0.5) * 0.045;
         vec2 refractionUv = clamp(screenUv + distort, 0.001, 0.999);
         vec3 refracted = texture2D(tRefraction, refractionUv).rgb;
 
@@ -240,11 +240,11 @@ const water = new THREE.Mesh(
         float sceneDepth = texture2D(tDepth, refractionUv).x;
         float sceneViewZ = viewZFromDepth(sceneDepth);
         float thickness = max(vViewZ - sceneViewZ, 0.0);
-        float absorption = 1.0 - exp(-thickness * 0.055);
-        vec3 waterBody = mix(refracted * mix(vec3(1.0), uShallow * 1.6, 0.35), uDeep, absorption);
+        float absorption = 1.0 - exp(-thickness * 0.026);
+        vec3 waterBody = mix(refracted * mix(vec3(1.0), uShallow * 1.5, 0.22), uDeep, absorption);
         waterBody = mix(waterBody, uShallow, crest * 0.16);
 
-        vec3 col = mix(waterBody, uSky, fresnel * 0.5);
+        vec3 col = mix(waterBody, uSky, fresnel * 0.38);
 
         // Sun sparkle.
         vec3 halfDir = normalize(viewDir + normalize(uSunDir));
@@ -336,7 +336,7 @@ const seabed = new THREE.Mesh(
   }),
 );
 seabed.rotation.x = -Math.PI / 2;
-seabed.position.y = -5.2;
+seabed.position.y = -4.6;
 underwater.add(seabed);
 
 {
@@ -352,7 +352,7 @@ underwater.add(seabed);
   ];
   for (const [x, z] of spots) {
     const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.6 + Math.random() * 1.8, 0), rockMat);
-    rock.position.set(x, -5.0 + Math.random() * 0.7, z);
+    rock.position.set(x, -4.4 + Math.random() * 0.7, z);
     rock.scale.y = 0.62;
     rock.rotation.set(Math.random(), Math.random() * 3, Math.random());
     underwater.add(rock);
@@ -362,13 +362,13 @@ underwater.add(seabed);
         new THREE.ConeGeometry(0.42, 1.1 + Math.random(), 7),
         coralMats[Math.floor(Math.random() * coralMats.length)],
       );
-      coral.position.set(x + (Math.random() * 3 - 1.5), -4.6, z + (Math.random() * 3 - 1.5));
+      coral.position.set(x + (Math.random() * 3 - 1.5), -4.0, z + (Math.random() * 3 - 1.5));
       coral.rotation.z = Math.random() * 0.5 - 0.25;
       underwater.add(coral);
     }
     for (let i = 0; i < 4; i++) {
       const weed = new THREE.Mesh(new THREE.ConeGeometry(0.22, 2.4 + Math.random() * 1.6, 6), weedMat);
-      weed.position.set(x + (Math.random() * 4 - 2), -3.9, z + (Math.random() * 4 - 2));
+      weed.position.set(x + (Math.random() * 4 - 2), -3.3, z + (Math.random() * 4 - 2));
       weed.rotation.z = Math.random() * 0.45 - 0.22;
       underwater.add(weed);
     }
@@ -388,11 +388,12 @@ const fishes = [];
     tail.position.x = -0.85;
     tail.scale.z = 0.35;
     fish.add(body, tail);
+    fish.scale.setScalar(1.45);
     underwater.add(fish);
     fishes.push({
       group: fish,
       radius: 13 + (i % 5) * 3.2,
-      height: -2.4 - (i % 3) * 0.7,
+      height: -1.9 - (i % 3) * 0.6,
       speed: 0.14 + (i % 4) * 0.02,
       phase: i * 0.85,
       centerZ: -20,
