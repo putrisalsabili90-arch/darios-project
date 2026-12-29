@@ -494,6 +494,12 @@ function spawnRipple(point, t) {
 }
 
 // ------------------------------------------------------------------ camera
+// Free camera: full 360-degree orbit, from almost top-down to almost
+// water level, zooming from close-up to a wide view of the whole sea.
+const MIN_PHI = 0.06;
+const MAX_PHI = 1.53;
+const MIN_RADIUS = 7;
+const MAX_RADIUS = 230;
 const orbit = {
   theta: 0.35,
   phi: 1.08, // from vertical; smaller looks more downward
@@ -533,13 +539,13 @@ canvas.addEventListener("pointermove", (event) => {
     const dy = event.clientY - prev.y;
     orbit.velTheta = -dx * 0.00045;
     orbit.velPhi = -dy * 0.00035;
-    orbit.theta -= dx * 0.0052;
-    orbit.phi = THREE.MathUtils.clamp(orbit.phi - dy * 0.0042, 0.42, 1.38);
+    orbit.theta -= dx * 0.0065;
+    orbit.phi = THREE.MathUtils.clamp(orbit.phi - dy * 0.005, MIN_PHI, MAX_PHI);
   } else if (pointers.size === 2) {
     const [a, b] = [...pointers.values()];
     const dist = Math.hypot(a.x - b.x, a.y - b.y);
     if (pinchDistance > 0) {
-      orbit.radius = THREE.MathUtils.clamp(orbit.radius * (pinchDistance / dist), 18, 95);
+      orbit.radius = THREE.MathUtils.clamp(orbit.radius * (pinchDistance / dist), MIN_RADIUS, MAX_RADIUS);
     }
     pinchDistance = dist;
   }
@@ -567,7 +573,12 @@ canvas.addEventListener(
   "wheel",
   (event) => {
     event.preventDefault();
-    orbit.radius = THREE.MathUtils.clamp(orbit.radius * (1 + Math.sign(event.deltaY) * 0.08), 18, 95);
+    const delta = THREE.MathUtils.clamp(event.deltaY, -120, 120);
+    orbit.radius = THREE.MathUtils.clamp(
+      orbit.radius * Math.exp(delta * 0.0016),
+      MIN_RADIUS,
+      MAX_RADIUS,
+    );
     orbit.lastInteract = clockTime;
   },
   { passive: false },
@@ -661,7 +672,7 @@ function animate() {
   // Camera inertia and gentle idle drift.
   if (pointers.size === 0) {
     orbit.theta += orbit.velTheta * 60 * dt;
-    orbit.phi = THREE.MathUtils.clamp(orbit.phi + orbit.velPhi * 60 * dt, 0.42, 1.38);
+    orbit.phi = THREE.MathUtils.clamp(orbit.phi + orbit.velPhi * 60 * dt, MIN_PHI, MAX_PHI);
     orbit.velTheta *= Math.pow(0.04, dt);
     orbit.velPhi *= Math.pow(0.04, dt);
     if (t - orbit.lastInteract > 5) {
