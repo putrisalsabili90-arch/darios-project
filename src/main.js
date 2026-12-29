@@ -242,11 +242,22 @@ const water = new THREE.Mesh(
       }
 
       float causticPattern(vec2 p, float t) {
-        float c = 0.0;
-        c += sin(p.x * 1.6 + t * 1.3 + sin(p.y * 1.3 - t));
-        c += sin(p.y * 1.9 - t * 1.1 + sin(p.x * 1.1 + t * 0.8));
-        c += sin((p.x + p.y) * 1.2 + t * 0.7);
-        return pow(clamp(c / 3.0 * 0.5 + 0.5, 0.0, 1.0), 4.0);
+        vec2 ip = floor(p);
+        vec2 fp = fract(p);
+        float f1 = 8.0;
+        float f2 = 8.0;
+        for (int j = -1; j <= 1; j++) {
+          for (int i = -1; i <= 1; i++) {
+            vec2 g = vec2(float(i), float(j));
+            vec2 o = vec2(hash(ip + g), hash(ip + g + 19.7));
+            o = 0.5 + 0.38 * sin(t * 0.9 + 6.2831 * o);
+            float d = length(g + o - fp);
+            if (d < f1) { f2 = f1; f1 = d; }
+            else if (d < f2) { f2 = d; }
+          }
+        }
+        float edge = f2 - f1;
+        return pow(1.0 - smoothstep(0.0, 0.32, edge), 3.0);
       }
 
       float viewZFromDepth(float depth) {
@@ -317,7 +328,7 @@ const water = new THREE.Mesh(
         // Crisp lacy foam on the highest crests: layered noise with a
         // sharp threshold, so edges stay defined instead of blurry.
         float lace = fbm(vWorld.xz * 1.35 + vec2(uTime * 0.22, uTime * 0.16));
-        float breakup = smoothstep(0.32, 0.72, noise(vWorld.xz * 6.5 - uTime * 0.6));
+        float breakup = smoothstep(0.3, 0.75, fbm(vWorld.xz * 2.6 - uTime * 0.35));
         float foam = smoothstep(0.68 - 0.08 * uFoamAmount, 0.76 - 0.08 * uFoamAmount, lace * 0.68 + vHeight * 0.42) * breakup;
         float edgeFoam = smoothstep(1.1, 0.12, thickness)
           * smoothstep(0.45, 0.62, lace + breakup * 0.25);
@@ -388,18 +399,29 @@ const seabed = new THREE.Mesh(
         );
       }
       float caustic(vec2 p, float t) {
-        float c = 0.0;
-        c += sin(p.x * 1.6 + t * 1.3 + sin(p.y * 1.3 - t)) ;
-        c += sin(p.y * 1.9 - t * 1.1 + sin(p.x * 1.1 + t * 0.8));
-        c += sin((p.x + p.y) * 1.2 + t * 0.7);
-        return pow(clamp(c / 3.0 * 0.5 + 0.5, 0.0, 1.0), 4.0);
+        vec2 ip = floor(p);
+        vec2 fp = fract(p);
+        float f1 = 8.0;
+        float f2 = 8.0;
+        for (int j = -1; j <= 1; j++) {
+          for (int i = -1; i <= 1; i++) {
+            vec2 g = vec2(float(i), float(j));
+            vec2 o = vec2(noise(ip + g), noise(ip + g + 19.7));
+            o = 0.5 + 0.38 * sin(t * 0.9 + 6.2831 * o);
+            float d = length(g + o - fp);
+            if (d < f1) { f2 = f1; f1 = d; }
+            else if (d < f2) { f2 = d; }
+          }
+        }
+        float edge = f2 - f1;
+        return pow(1.0 - smoothstep(0.0, 0.3, edge), 3.0);
       }
       uniform float uCaustics;
       void main() {
         float patch = noise(vWorld.xz * 0.045);
         vec3 col = mix(uSandShadow, uSand, patch);
-        float ca = caustic(vWorld.xz * 0.32, uTime);
-        col += vec3(1.0, 0.98, 0.9) * ca * 0.25 * uCaustics;
+        float ca = caustic(vWorld.xz * 0.55, uTime);
+        col += vec3(0.85, 1.0, 1.0) * ca * 0.55 * uCaustics;
         float dist = length(cameraPosition - vWorld);
         col = mix(col, uFogColor, smoothstep(80.0, 300.0, dist));
         if (length(vWorld.xz) > 300.0) discard;
@@ -763,8 +785,8 @@ function animate() {
   // Underwater atmosphere: blue fog closes in, sky turns deep.
   const underwaterK = THREE.MathUtils.clamp((0.4 - camera.position.y) / 1.6, 0, 1);
   skyUniforms.uUnderwater.value = underwaterK;
-  const fogNear = THREE.MathUtils.lerp(90, 3, underwaterK);
-  const fogFar = THREE.MathUtils.lerp(320, 58, underwaterK);
+  const fogNear = THREE.MathUtils.lerp(90, 8, underwaterK);
+  const fogFar = THREE.MathUtils.lerp(320, 110, underwaterK);
   waterUniforms.uFogNear.value = fogNear;
   waterUniforms.uFogFar.value = fogFar;
   const underFog = new THREE.Color(0x045a7d);
