@@ -257,14 +257,14 @@ const water = new THREE.Mesh(
         // seabed and fading as the water gets deeper.
         float caustics = causticPattern(vWorld.xz * 0.32, uTime);
         float caustics2 = causticPattern(vWorld.xz * 0.7 + 7.3, uTime * 1.25);
-        col += uSunColor * (caustics * 0.17 + caustics2 * 0.07) * (1.0 - absorption);
+        col += uSunColor * (caustics * 0.11 + caustics2 * 0.05) * (1.0 - absorption);
 
         // Sun sparkle.
         vec3 halfDir = normalize(viewDir + normalize(uSunDir));
         float spec = pow(max(dot(n, halfDir), 0.0), 180.0);
-        col += uSunColor * spec * 1.35;
+        col += uSunColor * spec * 0.65;
         float glitter = smoothstep(0.93, 1.0, noise(vWorld.xz * 3.2 + uTime * 1.4));
-        col += uSunColor * glitter * 0.22;
+        col += uSunColor * glitter * 0.07;
 
         // Soft foam on the highest crests, broken up by noise.
         float foamNoise = noise(vWorld.xz * 0.9 + vec2(0.0, uTime * 0.28));
@@ -293,8 +293,8 @@ scene.add(underwater);
 
 const seabedUniforms = {
   uTime: { value: 0 },
-  uSand: { value: new THREE.Color(0xf7e7bd) },
-  uSandShadow: { value: new THREE.Color(0xeed9a8) },
+  uSand: { value: new THREE.Color(0xf2d492) },
+  uSandShadow: { value: new THREE.Color(0xe6c88f) },
   uFogColor: { value: DAY.fog.clone() },
 };
 const seabed = new THREE.Mesh(
@@ -353,9 +353,9 @@ seabed.position.y = -3.8;
 underwater.add(seabed);
 
 {
-  const rockMat = new THREE.MeshStandardMaterial({ color: 0xa8bfd2, roughness: 0.95, flatShading: true, emissive: 0x5a7688, emissiveIntensity: 0.55 });
+  const rockMat = new THREE.MeshStandardMaterial({ color: 0xe2d7c4, roughness: 0.95, flatShading: true, emissive: 0x9a8c74, emissiveIntensity: 0.55 });
   const coralMats = [0xff8fa3, 0xffa26b, 0xc39bff].map(
-    (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7, flatShading: true, emissive: c, emissiveIntensity: 0.38 }),
+    (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7, flatShading: true, emissive: c, emissiveIntensity: 0.6 }),
   );
   const weedMat = new THREE.MeshStandardMaterial({ color: 0x35c47e, roughness: 0.8, flatShading: true, emissive: 0x1d7a4c, emissiveIntensity: 0.45 });
 
@@ -364,7 +364,7 @@ underwater.add(seabed);
     [34, -38], [-38, -30], [6, -18], [-22, 8], [20, 4],
   ];
   for (const [x, z] of spots) {
-    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.6 + Math.random() * 1.8, 0), rockMat);
+    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.0 + Math.random() * 1.1, 0), rockMat);
     rock.position.set(x, -3.6 + Math.random() * 0.7, z);
     rock.scale.y = 0.62;
     rock.rotation.set(Math.random(), Math.random() * 3, Math.random());
@@ -372,7 +372,7 @@ underwater.add(seabed);
 
     for (let i = 0; i < 3; i++) {
       const coral = new THREE.Mesh(
-        new THREE.ConeGeometry(0.42, 1.1 + Math.random(), 7),
+        new THREE.ConeGeometry(0.58, 1.5 + Math.random() * 1.1, 7),
         coralMats[Math.floor(Math.random() * coralMats.length)],
       );
       coral.position.set(x + (Math.random() * 3 - 1.5), -3.2, z + (Math.random() * 3 - 1.5));
