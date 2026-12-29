@@ -307,7 +307,7 @@ const water = new THREE.Mesh(
 
         // Water absorbs light with depth: shallow stays clear and sandy,
         // deeper water turns teal. Thickness comes from the depth texture.
-        float seabedY = -3.15;
+        float seabedY = -2.2;
         float thickness = (vWorld.y - seabedY) / max(viewDir.y, 0.08);
         float absorption = 1.0 - exp(-thickness * uAbsorption);
         vec3 waterBody = mix(refracted * mix(vec3(1.0), uShallow * 1.6, 0.52), uDeep, absorption);
@@ -449,10 +449,10 @@ const seabed = new THREE.Mesh(
       void main() {
         float patch = fbm(vWorld.xz * 0.06);
         float detail = fbm(vWorld.xz * 0.85);
-        vec3 col = mix(uSandShadow, uSand, patch * 0.75 + detail * 0.45);
+        vec3 col = mix(uSandShadow, uSand, clamp(patch * 0.85 + detail * 0.55, 0.0, 1.0));
         // Wind-blown ripple ridges across the sand.
         float ridge = sin(vWorld.x * 2.4 + fbm(vWorld.xz * 0.22) * 9.0);
-        col *= 0.9 + ridge * 0.1;
+        col *= 0.86 + ridge * 0.14;
         // Dune crests catch more light than troughs.
         col *= 0.92 + vDune * 0.16;
         // Fine sand grain sparkle.
@@ -471,7 +471,7 @@ const seabed = new THREE.Mesh(
   }),
 );
 seabed.rotation.x = -Math.PI / 2;
-seabed.position.y = -3.15;
+seabed.position.y = -2.2;
 underwater.add(seabed);
 // ------------------------------------------------------------------- clouds
 // Soft billboard clouds: a procedurally painted puff texture with feathered
@@ -820,23 +820,23 @@ function animate() {
   );
   orbit.target.y = THREE.MathUtils.lerp(
     THREE.MathUtils.lerp(2.2, -1.1, focusK),
-    -2.15,
+    -1.85,
     diveK,
   );
   const sinPhi = Math.sin(orbit.phi);
   camera.position.set(
     orbit.target.x + orbit.radius * sinPhi * Math.sin(orbit.theta),
-    Math.max(orbit.target.y + orbit.radius * Math.cos(orbit.phi), -2.45),
+    Math.max(orbit.target.y + orbit.radius * Math.cos(orbit.phi), -1.7),
     orbit.target.z + orbit.radius * sinPhi * Math.cos(orbit.theta),
   );
-  camera.position.y = THREE.MathUtils.lerp(camera.position.y, -1.65, zoomDiveK);
+  camera.position.y = THREE.MathUtils.lerp(camera.position.y, -0.95, zoomDiveK);
   camera.lookAt(orbit.target);
 
   // Underwater atmosphere: blue fog closes in, sky turns deep.
   const underwaterK = THREE.MathUtils.clamp((0.4 - camera.position.y) / 1.6, 0, 1);
   skyUniforms.uUnderwater.value = underwaterK;
-  const fogNear = THREE.MathUtils.lerp(90, 14, underwaterK);
-  const fogFar = THREE.MathUtils.lerp(320, 150, underwaterK);
+  const fogNear = THREE.MathUtils.lerp(90, 26, underwaterK);
+  const fogFar = THREE.MathUtils.lerp(320, 190, underwaterK);
   waterUniforms.uFogNear.value = fogNear;
   waterUniforms.uFogFar.value = fogFar;
   seabedUniforms.uFogNear.value = fogNear;
