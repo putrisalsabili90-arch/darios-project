@@ -683,33 +683,69 @@ function fbm2(x, y) {
 }
 
 function makeIsland({ x, z, radius, height, seed, stretchX, stretchZ }) {
-  const seg = 140;
-  const geo = new THREE.PlaneGeometry(radius * 2.6, radius * 2.6, seg, seg);
-  const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const lx = pos.getX(i) * stretchX;
-    const lz = -pos.getY(i) * stretchZ;
+  // Solid closed mesh: terrain top + side skirt down to the seabed +
+  // bottom cap. Not a flat plate, so the inside is never hollow.
+  const rings = 72;
+  const segs = 160;
+  const positions = [];
+  const indices = [];
+  const heightAt = (lx, lz) => {
     const d = Math.hypot(lx, lz) / radius;
     const angle = Math.atan2(lz, lx);
-    // Irregular coastline: radius breathes with angle and noise.
     const coast =
       1 +
       0.28 * Math.sin(angle * 3 + seed) +
       0.18 * Math.sin(angle * 5 + seed * 2.7) +
       0.35 * (fbm2(Math.cos(angle) * 1.6 + seed * 10, Math.sin(angle) * 1.6) - 0.5);
     const t = d / coast;
-    let h = 0;
-    if (t < 1.15) {
-      const falloff = Math.pow(Math.max(0, 1 - t * t), 1.35);
-      const hills = 0.55 + 0.9 * fbm2(lx * 0.045 + seed * 20, lz * 0.045);
-      const ridge = Math.pow(fbm2(lx * 0.02 + seed * 30, lz * 0.02), 2) * 1.6;
-      h = falloff * (hills + ridge);
+    if (t >= 1.12) return 0;
+    const falloff = Math.pow(Math.max(0, 1 - t * t), 1.3);
+    const hills = 0.6 + 0.85 * fbm2(lx * 0.045 + seed * 20, lz * 0.045);
+    const ridge = Math.pow(fbm2(lx * 0.02 + seed * 30, lz * 0.02), 2) * 1.5;
+    return falloff * (hills + ridge);
+  };
+  // Terrain top: concentric rings out to beyond the coastline.
+  for (let r = 0; r <= rings; r++) {
+    const rr = (r / rings) * radius * 1.3;
+    for (let i = 0; i <= segs; i++) {
+      const a = (i / segs) * Math.PI * 2;
+      const lx = Math.cos(a) * rr * stretchX;
+      const lz = Math.sin(a) * rr * stretchZ;
+      positions.push(lx, heightAt(lx, lz), lz);
     }
-    pos.setX(i, lx);
-    pos.setY(i, lz);
-    pos.setZ(i, h);
   }
+  const ringVerts = segs + 1;
+  for (let r = 0; r < rings; r++) {
+    for (let i = 0; i < segs; i++) {
+      const a = r * ringVerts + i;
+      const b = a + ringVerts;
+      indices.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  }
+  // Side skirt: outer ring dropped straight down below the seabed.
+  const skirtStart = positions.length / 3;
+  const outer = rings * ringVerts;
+  for (let i = 0; i <= segs; i++) {
+    const vx = positions[(outer + i) * 3];
+    const vz = positions[(outer + i) * 3 + 2];
+    positions.push(vx, -0.35, vz);
+  }
+  for (let i = 0; i < segs; i++) {
+    const a = outer + i;
+    const b = skirtStart + i;
+    indices.push(a, b, a + 1, b, b + 1, a + 1);
+  }
+  // Bottom cap.
+  const capCenter = positions.length / 3;
+  positions.push(0, -0.35, 0);
+  for (let i = 0; i < segs; i++) {
+    indices.push(capCenter, skirtStart + i + 1, skirtStart + i);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geo.setIndex(indices);
   geo.computeVertexNormals();
+
   const mat = new THREE.ShaderMaterial({
     uniforms: islandUniforms,
     vertexShader: /* glsl */ `
@@ -720,8 +756,8 @@ function makeIsland({ x, z, radius, height, seed, stretchX, stretchZ }) {
       varying float vH;
       void main() {
         vec3 pos = position;
-        pos.xy *= uIslandScale;
-        pos.z *= ${height.toFixed(2)} * uIslandHeight;
+        pos.xz *= uIslandScale;
+        pos.y = pos.y < 0.0 ? pos.y : pos.y * ${height.toFixed(2)} * uIslandHeight;
         vec4 world = modelMatrix * vec4(pos, 1.0);
         vWorld = world.xyz;
         vH = world.y;
@@ -753,23 +789,23 @@ function makeIsland({ x, z, radius, height, seed, stretchX, stretchZ }) {
       void main() {
         float detail = fbm(vWorld.xz * 0.55);
         float detail2 = fbm(vWorld.xz * 0.08);
-        vec3 sand = mix(vec3(0.96, 0.90, 0.76), vec3(1.0, 0.97, 0.88), detail);
-        vec3 grass = mix(vec3(0.16, 0.46, 0.20), vec3(0.36, 0.66, 0.26), detail2 * 0.7 + detail * 0.4);
-        vec3 rock = mix(vec3(0.42, 0.40, 0.38), vec3(0.58, 0.55, 0.50), detail);
-        float beachTop = 0.4 * uBeachWidth;
+        vec3 sand = mix(vec3(0.93, 0.84, 0.64), vec3(0.99, 0.94, 0.80), detail);
+        vec3 grass = mix(vec3(0.13, 0.42, 0.17), vec3(0.32, 0.62, 0.23), detail2 * 0.7 + detail * 0.4);
+        vec3 rock = mix(vec3(0.36, 0.34, 0.32), vec3(0.52, 0.49, 0.44), detail);
+        float beachTop = 0.45 * uBeachWidth;
         vec3 col = sand;
-        col = mix(col, grass, smoothstep(beachTop, beachTop + 0.9, vH + (detail2 - 0.5) * 0.8));
+        col = mix(col, grass, smoothstep(beachTop, beachTop + 0.8, vH + (detail2 - 0.5) * 0.7));
         float slope = 1.0 - clamp(vNormalW.y, 0.0, 1.0);
-        col = mix(col, rock, smoothstep(0.32, 0.55, slope) * smoothstep(0.4, 1.6, vH));
-        // Wet sand band and animated foam right at the waterline.
+        col = mix(col, rock, smoothstep(0.35, 0.6, slope) * smoothstep(0.5, 1.8, vH));
         col *= 1.0 - 0.16 * smoothstep(0.35, 0.02, abs(vH - 0.05));
         float foamBand = smoothstep(0.34, 0.05, abs(vH - 0.02 + sin(uTime * 1.3 + detail * 6.0) * 0.07));
         float foamTex = smoothstep(0.45, 0.75, fbm(vWorld.xz * 1.4 + uTime * 0.25));
         col = mix(col, vec3(1.0), foamBand * (0.35 + foamTex * 0.6));
-        // Underwater part fades into the sea.
-        col = mix(vec3(0.45, 0.72, 0.68), col, smoothstep(-1.6, 0.05, vH));
+        col = mix(vec3(0.42, 0.68, 0.64), col, smoothstep(-1.6, 0.05, vH));
+        float diff = clamp(dot(normalize(vNormalW), normalize(vec3(-0.45, 0.8, 0.35))), 0.0, 1.0);
+        col *= 0.7 + diff * 0.5;
         float dist = length(cameraPosition - vWorld);
-        col = mix(col, uFogColor, smoothstep(uFogNear, uFogFar, dist));
+        col = mix(col, uFogColor, smoothstep(uFogNear, uFogFar * 1.5, dist));
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -777,18 +813,13 @@ function makeIsland({ x, z, radius, height, seed, stretchX, stretchZ }) {
     `,
   });
   const mesh = new THREE.Mesh(geo, mat);
-  mesh.rotation.x = -Math.PI / 2;
   mesh.position.set(x, -1.9, z);
   scene.add(mesh);
   return mesh;
 }
 
 const islands = [
-  makeIsland({ x: -10, z: -95, radius: 42, height: 20, seed: 1.7, stretchX: 1.25, stretchZ: 0.85 }),
-  makeIsland({ x: 95, z: -55, radius: 30, height: 16, seed: 4.2, stretchX: 0.8, stretchZ: 1.3 }),
-  makeIsland({ x: 80, z: 55, radius: 24, height: 12, seed: 7.9, stretchX: 1.4, stretchZ: 0.75 }),
-  makeIsland({ x: -95, z: 40, radius: 34, height: 18, seed: 11.3, stretchX: 0.9, stretchZ: 1.15 }),
-  makeIsland({ x: -35, z: 120, radius: 20, height: 10, seed: 15.6, stretchX: 1.1, stretchZ: 1.0 }),
+  makeIsland({ x: -8, z: -82, radius: 42, height: 13, seed: 1.7, stretchX: 1.25, stretchZ: 0.85 }),
 ];
 
 // ------------------------------------------------------------- bubbles
