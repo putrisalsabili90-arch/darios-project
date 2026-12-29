@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0b6e8c" />
   <title>Dario's Project — Prototype 0.1 "Air"</title>
   <meta name="description" content="Prototype laut open world 3D bergaya Pixar untuk Dario's Project. Air dulu, daratan kemudian." />
-  <link rel="stylesheet" href="./src/style.css?v=38" />
+  <link rel="stylesheet" href="./src/style.css?v=39" />
   <script type="importmap">
     {
       "imports": {
@@ -55,6 +55,15 @@
     <label>Gelembung <span id="v-bubbles"></span>
       <input id="s-bubbles" type="range" min="0" max="2" step="0.05" value="1" />
     </label>
+    <label>Ukuran pulau <span id="v-islandSize"></span>
+      <input id="s-islandSize" type="range" min="0.5" max="1.8" step="0.05" value="1" />
+    </label>
+    <label>Tinggi pulau <span id="v-islandHeight"></span>
+      <input id="s-islandHeight" type="range" min="0.4" max="2" step="0.05" value="1" />
+    </label>
+    <label>Lebar pantai <span id="v-beach"></span>
+      <input id="s-beach" type="range" min="0.3" max="2.5" step="0.05" value="1" />
+    </label>
     <p class="panel-note">Geser untuk mengubah airnya langsung. Zoom in + drag ke bawah untuk menyelam.</p>
   </aside>
 
@@ -63,6 +72,6 @@
     <p>Menuangkan lautnya…</p>
   </div>
 
-  <script type="module" src="./src/main.js?v=38"></script>
+  <script type="module" src="./src/main.js?v=39"></script>
 </body>
 </html>
