@@ -1122,6 +1122,7 @@ function applyPalette(mix) {
 let walkSpeedMul = 1;
 let runSpeedMul = 1;
 let jumpPowerMul = 1;
+let charSizeMul = 1;
 const player = {
   group: null,
   parts: {},
@@ -1135,69 +1136,118 @@ const player = {
 
 function buildDario() {
   const g = new THREE.Group();
-  const mat = (color, rough = 0.65) =>
+  const mat = (color, rough = 0.6) =>
     new THREE.MeshStandardMaterial({ color, roughness: rough });
-  const skin = mat(0xffc79a, 0.55);
-  const red = mat(0xe23b3b, 0.6);
-  const blue = mat(0x2456c8, 0.65);
-  const white = mat(0xffffff, 0.5);
-  const brown = mat(0x6b3d1e, 0.7);
-  const yellow = mat(0xffc93c, 0.4);
+  const skin = mat(0xffc79a, 0.5);
+  const red = mat(0xe0231f, 0.55);
+  const white = mat(0xffffff, 0.45);
+  const brown = mat(0x5d3317, 0.65);
+  const gold = mat(0xd9a441, 0.35);
+
+  // Denim texture painted on canvas: blue weave with stitching lines.
+  const denimCanvas = document.createElement("canvas");
+  denimCanvas.width = denimCanvas.height = 256;
+  const dctx = denimCanvas.getContext("2d");
+  dctx.fillStyle = "#2456c8";
+  dctx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 256; i += 3) {
+    dctx.fillStyle = i % 6 === 0 ? "rgba(255,255,255,0.07)" : "rgba(0,0,60,0.10)";
+    dctx.fillRect(i, 0, 1, 256);
+    dctx.fillRect(0, i, 256, 1);
+  }
+  const denimTex = new THREE.CanvasTexture(denimCanvas);
+  denimTex.wrapS = denimTex.wrapT = THREE.RepeatWrapping;
+  denimTex.repeat.set(2, 2);
+  const denim = new THREE.MeshStandardMaterial({ map: denimTex, roughness: 0.8 });
 
   const hips = new THREE.Group();
-  hips.position.y = 0.95;
+  hips.position.y = 0.92;
   g.add(hips);
 
-  // Torso: blue overalls with red shirt shoulders and yellow buttons.
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 0.42, 6, 14), blue);
-  torso.position.y = 0.32;
-  torso.scale.set(1.15, 1, 0.85);
-  hips.add(torso);
-  const chest = new THREE.Mesh(new THREE.CapsuleGeometry(0.33, 0.2, 6, 14), red);
-  chest.position.y = 0.62;
-  chest.scale.set(1.12, 1, 0.82);
-  hips.add(chest);
-  for (const sx of [-0.16, 0.16]) {
-    const btn = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), yellow);
-    btn.position.set(sx, 0.5, 0.3);
-    hips.add(btn);
-    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.34, 0.05), blue);
-    strap.position.set(sx, 0.66, 0.28);
+  // Chubby torso: red t-shirt under denim overalls with bib pocket.
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.42, 28, 22), denim);
+  belly.position.y = 0.22;
+  belly.scale.set(1.08, 1.05, 0.88);
+  hips.add(belly);
+  const shirt = new THREE.Mesh(new THREE.SphereGeometry(0.4, 28, 22), red);
+  shirt.position.y = 0.58;
+  shirt.scale.set(1.12, 0.82, 0.86);
+  hips.add(shirt);
+  const bib = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.5, 0.1), denim);
+  bib.position.set(0, 0.42, 0.3);
+  bib.rotation.x = -0.08;
+  hips.add(bib);
+  const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.24, 0.04), denim);
+  pocket.position.set(0, 0.36, 0.36);
+  hips.add(pocket);
+  for (const sx of [-0.2, 0.2]) {
+    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.42, 0.06), denim);
+    strap.position.set(sx, 0.72, 0.27);
+    strap.rotation.x = -0.1;
     hips.add(strap);
+    const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.03, 16), gold);
+    btn.rotation.x = Math.PI / 2;
+    btn.position.set(sx, 0.56, 0.37);
+    hips.add(btn);
   }
 
-  // Head with big nose, white mustache, red cap with D emblem.
+  // Head: big, round, blue eyes, white brows and side hair, handlebar
+  // mustache, red cap with D emblem.
   const head = new THREE.Group();
-  head.position.y = 1.02;
+  head.position.y = 1.08;
   hips.add(head);
-  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.34, 24, 18), skin);
-  skull.scale.set(1, 0.95, 0.95);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.38, 32, 24), skin);
+  skull.scale.set(1, 0.96, 0.94);
   head.add(skull);
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 12), skin);
-  nose.position.set(0, -0.03, 0.34);
+  const cheeks = new THREE.Mesh(new THREE.SphereGeometry(0.3, 24, 18), skin);
+  cheeks.position.set(0, -0.16, 0.1);
+  cheeks.scale.set(1.05, 0.75, 0.9);
+  head.add(cheeks);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.14, 20, 16), skin);
+  nose.position.set(0, -0.02, 0.38);
+  nose.scale.set(1, 0.9, 1.1);
   head.add(nose);
-  for (const sx of [-0.13, 0.13]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 10), mat(0x22304a, 0.3));
-    eye.position.set(sx, 0.1, 0.3);
-    head.add(eye);
-    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 10), skin);
-    ear.position.set(sx * 2.45, 0, 0);
+  for (const sx of [-0.14, 0.14]) {
+    const eyeWhite = new THREE.Mesh(new THREE.SphereGeometry(0.085, 16, 12), white);
+    eyeWhite.position.set(sx, 0.12, 0.31);
+    eyeWhite.scale.set(0.85, 1.15, 0.6);
+    head.add(eyeWhite);
+    const iris = new THREE.Mesh(new THREE.SphereGeometry(0.045, 14, 10), mat(0x1a6fd4, 0.25));
+    iris.position.set(sx, 0.13, 0.37);
+    head.add(iris);
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), mat(0x101418, 0.25));
+    pupil.position.set(sx, 0.13, 0.41);
+    head.add(pupil);
+    const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, 0.1, 4, 10), white);
+    brow.position.set(sx, 0.27, 0.32);
+    brow.rotation.z = Math.PI / 2 + (sx < 0 ? -0.25 : 0.25);
+    head.add(brow);
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 12), skin);
+    ear.position.set(sx * 2.6, -0.02, 0);
+    ear.scale.set(0.55, 1, 0.8);
     head.add(ear);
+    const sideHair = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 10), white);
+    sideHair.position.set(sx * 2.35, 0.18, -0.05);
+    sideHair.scale.set(0.6, 1.1, 1);
+    head.add(sideHair);
+    // Handlebar mustache halves sweeping out and up.
+    const mo = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.2, 6, 12), white);
+    mo.position.set(sx * 1.15, -0.17, 0.36);
+    mo.rotation.z = Math.PI / 2 + (sx < 0 ? 0.45 : -0.45);
+    mo.rotation.y = sx < 0 ? -0.3 : 0.3;
+    head.add(mo);
   }
-  const mustache = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.075, 10, 20, Math.PI), white);
-  mustache.position.set(0, -0.1, 0.3);
-  mustache.rotation.z = Math.PI;
-  mustache.scale.set(1.25, 0.8, 0.7);
-  head.add(mustache);
   const capTop = new THREE.Mesh(
-    new THREE.SphereGeometry(0.37, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.52),
+    new THREE.SphereGeometry(0.41, 32, 18, 0, Math.PI * 2, 0, Math.PI * 0.54),
     red,
   );
-  capTop.position.y = 0.08;
+  capTop.position.y = 0.1;
+  capTop.scale.set(1, 0.92, 1);
   head.add(capTop);
-  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 0.05, 20), red);
-  brim.position.set(0, 0.16, 0.3);
-  brim.scale.set(1, 1, 1.25);
+  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.36, 0.045, 24), red);
+  brim.position.set(0, 0.2, 0.36);
+  brim.scale.set(1.05, 1, 1.3);
+  brim.rotation.x = 0.1;
   head.add(brim);
   const emblemCanvas = document.createElement("canvas");
   emblemCanvas.width = emblemCanvas.height = 128;
@@ -1206,54 +1256,58 @@ function buildDario() {
   ectx.beginPath();
   ectx.arc(64, 64, 60, 0, Math.PI * 2);
   ectx.fill();
-  ectx.fillStyle = "#e23b3b";
+  ectx.fillStyle = "#e0231f";
   ectx.font = "900 84px Arial";
   ectx.textAlign = "center";
   ectx.textBaseline = "middle";
   ectx.fillText("D", 64, 70);
   const emblem = new THREE.Mesh(
-    new THREE.CircleGeometry(0.13, 24),
+    new THREE.CircleGeometry(0.14, 28),
     new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(emblemCanvas), transparent: true }),
   );
-  emblem.position.set(0, 0.3, 0.35);
-  emblem.rotation.x = -0.35;
+  emblem.position.set(0, 0.36, 0.37);
+  emblem.rotation.x = -0.32;
   head.add(emblem);
 
-  // Arms: red sleeves, white gloves, pivoting at the shoulder.
+  // Arms: red short sleeves, skin forearms, white gloves with cuffs.
   const makeArm = (side) => {
     const shoulder = new THREE.Group();
-    shoulder.position.set(0.42 * side, 0.68, 0);
-    const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.3, 6, 12), red);
-    upper.position.y = -0.2;
-    shoulder.add(upper);
+    shoulder.position.set(0.46 * side, 0.72, 0);
+    const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.15, 0.18, 6, 14), red);
+    sleeve.position.y = -0.14;
+    shoulder.add(sleeve);
     const elbow = new THREE.Group();
-    elbow.position.y = -0.42;
+    elbow.position.y = -0.34;
     shoulder.add(elbow);
-    const fore = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.24, 6, 12), red);
-    fore.position.y = -0.16;
+    const fore = new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.24, 6, 12), skin);
+    fore.position.y = -0.17;
     elbow.add(fore);
-    const glove = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 12), white);
-    glove.position.y = -0.38;
-    glove.scale.set(1, 1.15, 1);
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.14, 0.12, 16), white);
+    cuff.position.y = -0.36;
+    elbow.add(cuff);
+    const glove = new THREE.Mesh(new THREE.SphereGeometry(0.15, 18, 14), white);
+    glove.position.y = -0.5;
+    glove.scale.set(0.95, 1.2, 1.05);
     elbow.add(glove);
     hips.add(shoulder);
     return { shoulder, elbow };
   };
-  // Legs: blue overalls, brown boots, pivoting at the hip with knees.
+  // Legs: denim overalls, rounded brown boots.
   const makeLeg = (side) => {
     const hip = new THREE.Group();
-    hip.position.set(0.17 * side, 0.02, 0);
-    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.3, 6, 12), blue);
+    hip.position.set(0.19 * side, -0.02, 0);
+    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.28, 6, 14), denim);
     thigh.position.y = -0.22;
     hip.add(thigh);
     const knee = new THREE.Group();
     knee.position.y = -0.46;
     hip.add(knee);
-    const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.115, 0.26, 6, 12), blue);
-    shin.position.y = -0.18;
+    const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.24, 6, 12), denim);
+    shin.position.y = -0.17;
     knee.add(shin);
-    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.13, 0.36), brown);
-    boot.position.set(0, -0.42, 0.07);
+    const boot = new THREE.Mesh(new THREE.SphereGeometry(0.16, 18, 14), brown);
+    boot.position.set(0, -0.42, 0.09);
+    boot.scale.set(0.85, 0.55, 1.55);
     knee.add(boot);
     hips.add(hip);
     return { hip, knee };
@@ -1266,15 +1320,22 @@ function buildDario() {
     legL: makeLeg(-1),
     legR: makeLeg(1),
   };
-  g.scale.setScalar(1.6);
+  g.scale.setScalar(1.6 * charSizeMul);
   return g;
 }
 
 function spawnDario() {
-  if (!player.group) {
-    player.group = buildDario();
-    scene.add(player.group);
+  const btn = document.getElementById("spawnDario");
+  if (player.group) {
+    // Unspawn (off).
+    scene.remove(player.group);
+    player.group = null;
+    if (btn) btn.textContent = "🧢 Dario Character";
+    return;
   }
+  player.group = buildDario();
+  scene.add(player.group);
+  if (btn) btn.textContent = "🚫 Unspawn Dario";
   // Spawn on the south lowland of the island.
   player.pos.set(6, 0, -30);
   player.pos.y = Math.max(terrainHeightAt(player.pos.x, player.pos.z), 0.2);
@@ -1339,7 +1400,7 @@ function updatePlayer(dt) {
     P.armR.shoulder.rotation.z = -0.5;
     P.armL.elbow.rotation.x = -0.3;
     P.armR.elbow.rotation.x = -0.3;
-    P.hips.position.y = 0.95;
+    P.hips.position.y = 0.92;
     P.hips.rotation.x = 0.12;
   } else {
     P.legL.hip.rotation.x = swing;
@@ -1353,7 +1414,7 @@ function updatePlayer(dt) {
     P.armL.elbow.rotation.x = -0.35 - Math.max(0, swing) * 0.4;
     P.armR.elbow.rotation.x = -0.35 - Math.max(0, swing2) * 0.4;
     // Bob and lean: more with speed; idle is gentle breathing.
-    P.hips.position.y = 0.95 + Math.abs(Math.cos(t)) * 0.07 * b + Math.sin(clockTime * 1.8) * 0.012;
+    P.hips.position.y = 0.92 + Math.abs(Math.cos(t)) * 0.07 * b + Math.sin(clockTime * 1.8) * 0.012;
     P.hips.rotation.x = 0.06 * b;
     P.hips.rotation.z = Math.sin(t) * 0.05 * Math.min(b, 1);
   }
@@ -1435,6 +1496,10 @@ bindSlider("lakeSpeed", times, (v) => { lakeUniforms.uSpeed.value = v; });
 bindSlider("walkSpeed", times, (v) => { walkSpeedMul = v; });
 bindSlider("runSpeed", times, (v) => { runSpeedMul = v; });
 bindSlider("jumpPower", times, (v) => { jumpPowerMul = v; });
+bindSlider("charSize", times, (v) => {
+  charSizeMul = v;
+  if (player.group) player.group.scale.setScalar(1.6 * v);
+});
 document.getElementById("spawnDario").addEventListener("click", spawnDario);
 bindSlider("lake", times, (v) => {
   if (lakeMesh) {
