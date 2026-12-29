@@ -447,9 +447,9 @@ const seabed = new THREE.Mesh(
         return v;
       }
       void main() {
-        float patch = fbm(vWorld.xz * 0.06);
+        float patchNoise = fbm(vWorld.xz * 0.06);
         float detail = fbm(vWorld.xz * 0.85);
-        vec3 col = mix(uSandShadow, uSand, clamp(patch * 0.85 + detail * 0.55, 0.0, 1.0));
+        vec3 col = mix(uSandShadow, uSand, clamp(patchNoise * 0.85 + detail * 0.55, 0.0, 1.0));
         // Wind-blown ripple ridges across the sand.
         float ridge = sin(vWorld.x * 2.4 + fbm(vWorld.xz * 0.22) * 9.0);
         col *= 0.86 + ridge * 0.14;
