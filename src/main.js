@@ -955,8 +955,20 @@ canvas.addEventListener("pointermove", (event) => {
       const k = orbit.radius * 0.0016 * panSpeed;
       const sinT = Math.sin(orbit.theta);
       const cosT = Math.cos(orbit.theta);
-      orbit.target.x -= (cosT * dx - sinT * dy) * k;
-      orbit.target.z -= (-sinT * dx - cosT * dy) * k;
+      orbit.target.x -= cosT * dx * k;
+      orbit.target.z -= -sinT * dx * k;
+      // Shift+drag up/down raises and lowers the land itself.
+      const h = THREE.MathUtils.clamp(
+        islandUniforms.uIslandHeight.value - dy * 0.004 * panSpeed,
+        0.2,
+        2.5,
+      );
+      islandUniforms.uIslandHeight.value = h;
+      const heightSlider = document.getElementById("s-islandHeight");
+      if (heightSlider) {
+        heightSlider.value = String(h);
+        document.getElementById("v-islandHeight").textContent = `${h.toFixed(2)}×`;
+      }
       orbit.velTheta = 0;
       orbit.velPhi = 0;
     } else {
