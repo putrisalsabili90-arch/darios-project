@@ -1176,22 +1176,23 @@ function buildDario() {
   shirt.position.y = 0.58;
   shirt.scale.set(1.12, 0.82, 0.86);
   hips.add(shirt);
-  const bib = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 0.46, 24, 1, false, -0.55, 1.1), denim);
-  bib.position.set(0, 0.4, 0.02);
-  bib.rotation.y = Math.PI;
+  const bib = new THREE.Mesh(new THREE.SphereGeometry(0.45, 28, 20), denim);
+  bib.position.set(0, 0.38, 0.06);
+  bib.scale.set(0.62, 0.62, 0.82);
+  
   hips.add(bib);
-  const pocket = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.45, 0.2, 24, 1, false, -0.3, 0.6), denim);
-  pocket.position.set(0, 0.33, 0.02);
-  pocket.rotation.y = Math.PI;
+  const pocket = new THREE.Mesh(new THREE.SphereGeometry(0.45, 24, 16), denim);
+  pocket.position.set(0, 0.3, 0.1);
+  pocket.scale.set(0.36, 0.3, 0.8);
   hips.add(pocket);
   for (const sx of [-0.2, 0.2]) {
-    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.42, 0.06), denim);
-    strap.position.set(sx, 0.72, 0.27);
+    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.4, 0.05), mat(0x1d4db4, 0.8));
+    strap.position.set(sx, 0.7, 0.3);
     strap.rotation.x = -0.1;
     hips.add(strap);
     const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.03, 16), gold);
     btn.rotation.x = Math.PI / 2;
-    btn.position.set(sx, 0.56, 0.37);
+    btn.position.set(sx, 0.54, 0.36);
     hips.add(btn);
   }
 
@@ -1213,32 +1214,32 @@ function buildDario() {
   head.add(nose);
   for (const sx of [-0.14, 0.14]) {
     const eyeWhite = new THREE.Mesh(new THREE.SphereGeometry(0.085, 16, 12), white);
-    eyeWhite.position.set(sx, 0.12, 0.31);
+    eyeWhite.position.set(sx, 0.1, 0.33);
     eyeWhite.scale.set(0.85, 1.15, 0.6);
     head.add(eyeWhite);
     const iris = new THREE.Mesh(new THREE.SphereGeometry(0.045, 14, 10), mat(0x1a6fd4, 0.25));
-    iris.position.set(sx, 0.13, 0.37);
+    iris.position.set(sx, 0.11, 0.39);
     head.add(iris);
     const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), mat(0x101418, 0.25));
-    pupil.position.set(sx, 0.13, 0.41);
+    pupil.position.set(sx, 0.11, 0.43);
     head.add(pupil);
-    const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, 0.1, 4, 10), white);
-    brow.position.set(sx, 0.24, 0.34);
+    const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.028, 0.07, 4, 10), white);
+    brow.position.set(sx, 0.22, 0.35);
     brow.rotation.z = Math.PI / 2 + (sx < 0 ? -0.25 : 0.25);
     head.add(brow);
     const ear = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 12), skin);
     ear.position.set(sx * 2.6, -0.02, 0);
     ear.scale.set(0.55, 1, 0.8);
     head.add(ear);
-    const sideHair = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 10), white);
-    sideHair.position.set(sx * 2.35, 0.18, -0.05);
+    const sideHair = new THREE.Mesh(new THREE.SphereGeometry(0.1, 14, 10), white);
+    sideHair.position.set(sx * 2.45, 0.12, -0.08);
     sideHair.scale.set(0.6, 1.1, 1);
     head.add(sideHair);
     // Handlebar mustache halves sweeping out and up.
-    const mo = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.16, 6, 12), white);
-    mo.position.set(sx * 1.05, -0.15, 0.37);
-    mo.rotation.z = Math.PI / 2 + (sx < 0 ? 0.45 : -0.45);
-    mo.rotation.y = sx < 0 ? -0.3 : 0.3;
+    const mo = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.055, 10, 18, Math.PI * 0.85), white);
+    mo.position.set(sx * 0.85, -0.12, 0.36);
+    mo.rotation.z = sx < 0 ? Math.PI * 1.05 : -Math.PI * 0.9;
+    mo.scale.set(1.15, 0.75, 0.8);
     head.add(mo);
   }
   const capTop = new THREE.Mesh(
@@ -1276,8 +1277,8 @@ function buildDario() {
   // Arms: red short sleeves, skin forearms, white gloves with cuffs.
   const makeArm = (side) => {
     const shoulder = new THREE.Group();
-    shoulder.position.set(0.46 * side, 0.72, 0);
-    const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.165, 0.16, 8, 16), red);
+    shoulder.position.set(0.44 * side, 0.7, 0);
+    const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.145, 0.16, 8, 16), red);
     sleeve.position.y = -0.14;
     shoulder.add(sleeve);
     const elbow = new THREE.Group();
