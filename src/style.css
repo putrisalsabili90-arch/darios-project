@@ -193,3 +193,18 @@ body {
   from { translate: 0 -4px; }
   to { translate: 0 5px; }
 }
+
+.spawn-tree { font-size: 14px; margin: 4px 0 10px; }
+.spawn-tree details { margin-left: 14px; }
+.spawn-tree summary { cursor: pointer; padding: 3px 0; font-weight: 600; }
+.spawn-btn {
+  margin: 6px 0 4px 14px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #e23b3b;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+.spawn-btn:hover { background: #f05151; }

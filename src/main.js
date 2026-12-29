@@ -683,6 +683,7 @@ function fbm2(x, y) {
 }
 
 let lakeMesh = null;
+let terrainHeightAt = () => -2.2;
 const lakeUniforms = {
   uTime: { value: 0 },
   uRipple: { value: 1 },
@@ -861,6 +862,8 @@ function makeIsland({ x, z, radius, height, seed }) {
   const mesh = new THREE.Mesh(geo, mat);
   mesh.position.set(x, -1.9, z);
   scene.add(mesh);
+  terrainHeightAt = (wx, wz) =>
+    heightAt(wx - x, wz - z) * height * islandUniforms.uIslandHeight.value - 1.9;
 
   // Lake surface sitting in the basin.
   lakeMesh = new THREE.Mesh(
@@ -1111,6 +1114,255 @@ function applyPalette(mix) {
 }
 
 
+// ------------------------------------------------------------- character
+// Dario: red cap with white D emblem, white mustache, red shirt, blue
+// overalls, white gloves, brown boots. Procedural human animation:
+// idle breathing, walk/run limb swing with knee lift and arm counter-
+// swing, jump tuck with arms up. Terrain collision keeps him grounded.
+let walkSpeedMul = 1;
+let runSpeedMul = 1;
+let jumpPowerMul = 1;
+const player = {
+  group: null,
+  parts: {},
+  pos: new THREE.Vector3(0, 0, 30),
+  velY: 0,
+  grounded: true,
+  heading: Math.PI,
+  animTime: 0,
+  speedBlend: 0,
+};
+
+function buildDario() {
+  const g = new THREE.Group();
+  const mat = (color, rough = 0.65) =>
+    new THREE.MeshStandardMaterial({ color, roughness: rough });
+  const skin = mat(0xffc79a, 0.55);
+  const red = mat(0xe23b3b, 0.6);
+  const blue = mat(0x2456c8, 0.65);
+  const white = mat(0xffffff, 0.5);
+  const brown = mat(0x6b3d1e, 0.7);
+  const yellow = mat(0xffc93c, 0.4);
+
+  const hips = new THREE.Group();
+  hips.position.y = 0.95;
+  g.add(hips);
+
+  // Torso: blue overalls with red shirt shoulders and yellow buttons.
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 0.42, 6, 14), blue);
+  torso.position.y = 0.32;
+  torso.scale.set(1.15, 1, 0.85);
+  hips.add(torso);
+  const chest = new THREE.Mesh(new THREE.CapsuleGeometry(0.33, 0.2, 6, 14), red);
+  chest.position.y = 0.62;
+  chest.scale.set(1.12, 1, 0.82);
+  hips.add(chest);
+  for (const sx of [-0.16, 0.16]) {
+    const btn = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), yellow);
+    btn.position.set(sx, 0.5, 0.3);
+    hips.add(btn);
+    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.34, 0.05), blue);
+    strap.position.set(sx, 0.66, 0.28);
+    hips.add(strap);
+  }
+
+  // Head with big nose, white mustache, red cap with D emblem.
+  const head = new THREE.Group();
+  head.position.y = 1.02;
+  hips.add(head);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.34, 24, 18), skin);
+  skull.scale.set(1, 0.95, 0.95);
+  head.add(skull);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 12), skin);
+  nose.position.set(0, -0.03, 0.34);
+  head.add(nose);
+  for (const sx of [-0.13, 0.13]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 10), mat(0x22304a, 0.3));
+    eye.position.set(sx, 0.1, 0.3);
+    head.add(eye);
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 10), skin);
+    ear.position.set(sx * 2.45, 0, 0);
+    head.add(ear);
+  }
+  const mustache = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.075, 10, 20, Math.PI), white);
+  mustache.position.set(0, -0.1, 0.3);
+  mustache.rotation.z = Math.PI;
+  mustache.scale.set(1.25, 0.8, 0.7);
+  head.add(mustache);
+  const capTop = new THREE.Mesh(
+    new THREE.SphereGeometry(0.37, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.52),
+    red,
+  );
+  capTop.position.y = 0.08;
+  head.add(capTop);
+  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 0.05, 20), red);
+  brim.position.set(0, 0.16, 0.3);
+  brim.scale.set(1, 1, 1.25);
+  head.add(brim);
+  const emblemCanvas = document.createElement("canvas");
+  emblemCanvas.width = emblemCanvas.height = 128;
+  const ectx = emblemCanvas.getContext("2d");
+  ectx.fillStyle = "#ffffff";
+  ectx.beginPath();
+  ectx.arc(64, 64, 60, 0, Math.PI * 2);
+  ectx.fill();
+  ectx.fillStyle = "#e23b3b";
+  ectx.font = "900 84px Arial";
+  ectx.textAlign = "center";
+  ectx.textBaseline = "middle";
+  ectx.fillText("D", 64, 70);
+  const emblem = new THREE.Mesh(
+    new THREE.CircleGeometry(0.13, 24),
+    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(emblemCanvas), transparent: true }),
+  );
+  emblem.position.set(0, 0.3, 0.35);
+  emblem.rotation.x = -0.35;
+  head.add(emblem);
+
+  // Arms: red sleeves, white gloves, pivoting at the shoulder.
+  const makeArm = (side) => {
+    const shoulder = new THREE.Group();
+    shoulder.position.set(0.42 * side, 0.68, 0);
+    const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.3, 6, 12), red);
+    upper.position.y = -0.2;
+    shoulder.add(upper);
+    const elbow = new THREE.Group();
+    elbow.position.y = -0.42;
+    shoulder.add(elbow);
+    const fore = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.24, 6, 12), red);
+    fore.position.y = -0.16;
+    elbow.add(fore);
+    const glove = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 12), white);
+    glove.position.y = -0.38;
+    glove.scale.set(1, 1.15, 1);
+    elbow.add(glove);
+    hips.add(shoulder);
+    return { shoulder, elbow };
+  };
+  // Legs: blue overalls, brown boots, pivoting at the hip with knees.
+  const makeLeg = (side) => {
+    const hip = new THREE.Group();
+    hip.position.set(0.17 * side, 0.02, 0);
+    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.3, 6, 12), blue);
+    thigh.position.y = -0.22;
+    hip.add(thigh);
+    const knee = new THREE.Group();
+    knee.position.y = -0.46;
+    hip.add(knee);
+    const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.115, 0.26, 6, 12), blue);
+    shin.position.y = -0.18;
+    knee.add(shin);
+    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.13, 0.36), brown);
+    boot.position.set(0, -0.42, 0.07);
+    knee.add(boot);
+    hips.add(hip);
+    return { hip, knee };
+  };
+  player.parts = {
+    hips,
+    head,
+    armL: makeArm(-1),
+    armR: makeArm(1),
+    legL: makeLeg(-1),
+    legR: makeLeg(1),
+  };
+  g.scale.setScalar(1.6);
+  return g;
+}
+
+function spawnDario() {
+  if (!player.group) {
+    player.group = buildDario();
+    scene.add(player.group);
+  }
+  // Spawn on the south lowland of the island.
+  player.pos.set(6, 0, -30);
+  player.pos.y = Math.max(terrainHeightAt(player.pos.x, player.pos.z), 0.2);
+  player.velY = 0;
+  player.heading = Math.PI;
+  orbit.target.set(player.pos.x, player.pos.y + 2, player.pos.z);
+  orbit.radius = 26;
+  povHeight = 0;
+}
+
+function updatePlayer(dt) {
+  if (!player.group) return;
+  const fwd = (keysDown.has("w") ? 1 : 0) - (keysDown.has("s") ? 1 : 0);
+  const strafe = (keysDown.has("d") ? 1 : 0) - (keysDown.has("a") ? 1 : 0);
+  const running = keysDown.has("shift");
+  const moving = fwd !== 0 || strafe !== 0;
+  const speed = (running ? 13 * runSpeedMul : 6.5 * walkSpeedMul);
+  if (moving) {
+    const moveAngle = Math.atan2(strafe, fwd) + orbit.theta + Math.PI;
+    let diff = moveAngle - player.heading;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    player.heading += diff * Math.min(1, dt * 10);
+    player.pos.x += Math.sin(player.heading) * speed * dt;
+    player.pos.z += Math.cos(player.heading) * speed * dt;
+  }
+  // Jump and gravity.
+  if (keysDown.has(" ") && player.grounded) {
+    player.velY = 8.5 * jumpPowerMul;
+    player.grounded = false;
+  }
+  player.velY -= 24 * dt;
+  player.pos.y += player.velY * dt;
+  // Terrain collision: never sink into the island; float at sea level.
+  const ground = Math.max(terrainHeightAt(player.pos.x, player.pos.z), -0.35);
+  if (player.pos.y <= ground) {
+    player.pos.y = ground;
+    player.velY = 0;
+    player.grounded = true;
+  }
+  player.group.position.copy(player.pos);
+  player.group.rotation.y = player.heading;
+
+  // Animation: idle / walk / run / jump, blended by speed.
+  const targetBlend = moving ? (running ? 2 : 1) : 0;
+  player.speedBlend += (targetBlend - player.speedBlend) * Math.min(1, dt * 8);
+  const b = player.speedBlend;
+  player.animTime += dt * (2 + b * 5.2);
+  const t = player.animTime;
+  const P = player.parts;
+  const swing = Math.sin(t) * 0.75 * Math.min(b, 1.6);
+  const swing2 = Math.sin(t + Math.PI) * 0.75 * Math.min(b, 1.6);
+  if (!player.grounded) {
+    // Jump pose: knees tucked, arms thrown up.
+    P.legL.hip.rotation.x = -0.7;
+    P.legR.hip.rotation.x = 0.35;
+    P.legL.knee.rotation.x = 1.15;
+    P.legR.knee.rotation.x = 0.55;
+    P.armL.shoulder.rotation.x = -2.7;
+    P.armR.shoulder.rotation.x = -2.7;
+    P.armL.shoulder.rotation.z = 0.5;
+    P.armR.shoulder.rotation.z = -0.5;
+    P.armL.elbow.rotation.x = -0.3;
+    P.armR.elbow.rotation.x = -0.3;
+    P.hips.position.y = 0.95;
+    P.hips.rotation.x = 0.12;
+  } else {
+    P.legL.hip.rotation.x = swing;
+    P.legR.hip.rotation.x = swing2;
+    P.legL.knee.rotation.x = Math.max(0, -Math.cos(t)) * 0.95 * Math.min(b, 1.6);
+    P.legR.knee.rotation.x = Math.max(0, Math.cos(t)) * 0.95 * Math.min(b, 1.6);
+    P.armL.shoulder.rotation.x = swing2 * 0.85;
+    P.armR.shoulder.rotation.x = swing * 0.85;
+    P.armL.shoulder.rotation.z = 0.14 + Math.sin(clockTime * 1.6) * 0.03;
+    P.armR.shoulder.rotation.z = -0.14 - Math.sin(clockTime * 1.6) * 0.03;
+    P.armL.elbow.rotation.x = -0.35 - Math.max(0, swing) * 0.4;
+    P.armR.elbow.rotation.x = -0.35 - Math.max(0, swing2) * 0.4;
+    // Bob and lean: more with speed; idle is gentle breathing.
+    P.hips.position.y = 0.95 + Math.abs(Math.cos(t)) * 0.07 * b + Math.sin(clockTime * 1.8) * 0.012;
+    P.hips.rotation.x = 0.06 * b;
+    P.hips.rotation.z = Math.sin(t) * 0.05 * Math.min(b, 1);
+  }
+  P.head.rotation.y = Math.sin(clockTime * 0.5) * 0.08 * (1 - Math.min(b, 1));
+  // Camera follows the character.
+  orbit.target.x += (player.pos.x - orbit.target.x) * Math.min(1, dt * 5);
+  orbit.target.z += (player.pos.z - orbit.target.z) * Math.min(1, dt * 5);
+}
+
 // ---------------------------------------------------------- settings panel
 let waveSpeed = 1;
 const panel = document.getElementById("panel");
@@ -1180,6 +1432,10 @@ bindSlider("povHeight", (v) => `${Math.round(v)} m`, (v) => { povHeight = v; });
 bindSlider("lakeRipple", times, (v) => { lakeUniforms.uRipple.value = v; });
 bindSlider("lakeClarity", (v) => `${Math.round(v)}%`, (v) => { lakeUniforms.uOpacity.value = v / 100; });
 bindSlider("lakeSpeed", times, (v) => { lakeUniforms.uSpeed.value = v; });
+bindSlider("walkSpeed", times, (v) => { walkSpeedMul = v; });
+bindSlider("runSpeed", times, (v) => { runSpeedMul = v; });
+bindSlider("jumpPower", times, (v) => { jumpPowerMul = v; });
+document.getElementById("spawnDario").addEventListener("click", spawnDario);
 bindSlider("lake", times, (v) => {
   if (lakeMesh) {
     lakeMesh.position.y = 0.62 * v;
@@ -1287,13 +1543,15 @@ function animate() {
   scene.fog.near = fogNear;
   scene.fog.far = fogFar;
 
+  updatePlayer(dt);
+
   // Keyboard camera controls (see Keybindings in the panel).
   if (keysDown.size) {
     const step = dt * camSpeed;
-    if (keysDown.has("a") || keysDown.has("arrowleft")) orbit.theta -= step * 1.4;
-    if (keysDown.has("d") || keysDown.has("arrowright")) orbit.theta += step * 1.4;
-    if (keysDown.has("w") || keysDown.has("arrowup")) orbit.radius *= Math.exp(-step * 1.6);
-    if (keysDown.has("s") || keysDown.has("arrowdown")) orbit.radius *= Math.exp(step * 1.6);
+    if (keysDown.has("arrowleft")) orbit.theta -= step * 1.4;
+    if (keysDown.has("arrowright")) orbit.theta += step * 1.4;
+    if (keysDown.has("arrowup")) orbit.radius *= Math.exp(-step * 1.6);
+    if (keysDown.has("arrowdown")) orbit.radius *= Math.exp(step * 1.6);
     if (keysDown.has("q")) orbit.phi += step * 0.9;
     if (keysDown.has("e")) orbit.phi -= step * 0.9;
     orbit.radius = THREE.MathUtils.clamp(orbit.radius, MIN_RADIUS, MAX_RADIUS);
