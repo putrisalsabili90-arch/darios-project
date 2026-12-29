@@ -277,8 +277,8 @@ const water = new THREE.Mesh(
           vec3 nn = normalize(n + vec3(detail - 0.5, 0.0, detail2 - 0.5) * 0.35);
           float fres = pow(1.0 - abs(dot(viewDir, nn)), 2.0);
           vec3 col = mix(uShallow * 1.35, uDeep * 1.4, fres);
-          float ca = causticPattern(vWorld.xz * 0.5, uTime);
-          col += uSunColor * ca * 0.35;
+          float ripple = noise(vWorld.xz * 0.35 + vec2(uTime * 0.25, 0.0));
+          col *= 0.82 + ripple * 0.36;
           vec3 halfDir = normalize(viewDir + normalize(uSunDir));
           col += uSunColor * pow(max(dot(nn, halfDir), 0.0), 90.0) * 0.8;
           float dist = length(cameraPosition - vWorld);
@@ -319,7 +319,7 @@ const water = new THREE.Mesh(
         // seabed and fading as the water gets deeper.
         float caustics = causticPattern(vWorld.xz * 0.32, uTime);
         float caustics2 = causticPattern(vWorld.xz * 0.7 + 7.3, uTime * 1.25);
-        col += uSunColor * (caustics * 0.07 + caustics2 * 0.03) * (1.0 - absorption) * uCaustics;
+        col += uSunColor * (caustics * 0.015 + caustics2 * 0.008) * (1.0 - absorption) * uCaustics;
 
         // Sun sparkle.
         vec3 halfDir = normalize(viewDir + normalize(uSunDir));
@@ -417,7 +417,7 @@ const seabed = new THREE.Mesh(
           }
         }
         float edge = f2 - f1;
-        return pow(1.0 - smoothstep(0.0, 0.3, edge), 3.0);
+        return pow(1.0 - smoothstep(0.0, 0.18, edge), 3.0);
       }
       uniform float uCaustics;
       void main() {
@@ -425,8 +425,8 @@ const seabed = new THREE.Mesh(
         vec3 col = mix(uSandShadow, uSand, patch);
         float ripple = sin(vWorld.x * 1.9 + noise(vWorld.xz * 0.35) * 6.0);
         col *= 0.94 + ripple * 0.06;
-        float ca = caustic(vWorld.xz * 0.55, uTime);
-        col += vec3(0.85, 1.0, 1.0) * ca * 0.55 * uCaustics;
+        float ca = caustic(vWorld.xz * 1.35, uTime);
+        col += vec3(0.85, 1.0, 1.0) * ca * 0.42 * uCaustics;
         float dist = length(cameraPosition - vWorld);
         col = mix(col, uFogColor, smoothstep(80.0, 300.0, dist));
         if (length(vWorld.xz) > 300.0) discard;
