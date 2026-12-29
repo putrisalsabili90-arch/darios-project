@@ -364,12 +364,13 @@ scene.add(underwater);
 
 const seabedUniforms = {
   uTime: { value: 0 },
-  uSand: { value: new THREE.Color(0xcfe8d2) },
-  uSandShadow: { value: new THREE.Color(0x5fb3ac) },
+  uSand: { value: new THREE.Color(0xa8dcc8) },
+  uSandShadow: { value: new THREE.Color(0x4faeaa) },
   uFogColor: { value: DAY.fog.clone() },
   uFogNear: { value: 90 },
   uFogFar: { value: 320 },
   uCaustics: { value: 1 },
+  uCausticBlur: { value: 0.45 },
 };
 const seabed = new THREE.Mesh(
   new THREE.PlaneGeometry(620, 620, 160, 160),
@@ -431,11 +432,14 @@ const seabed = new THREE.Mesh(
           }
         }
         float edge = f2 - f1;
-        return pow(1.0 - smoothstep(0.0, 0.18, edge), 3.0);
+        float width = mix(0.07, 0.55, uCausticBlur);
+        float sharp = mix(3.2, 1.4, uCausticBlur);
+        return pow(1.0 - smoothstep(0.0, width, edge), sharp);
       }
       uniform float uFogNear;
       uniform float uFogFar;
       uniform float uCaustics;
+      uniform float uCausticBlur;
       float fbm(vec2 p) {
         float v = 0.0;
         float amp = 0.5;
@@ -458,8 +462,8 @@ const seabed = new THREE.Mesh(
         // Fine sand grain sparkle.
         float grain = hash(floor(vWorld.xz * 14.0));
         col *= 0.96 + grain * 0.08;
-        float ca = caustic(vWorld.xz * 1.35, uTime);
-        col += vec3(0.85, 1.0, 1.0) * ca * 0.42 * uCaustics;
+        float ca = caustic(vWorld.xz * 1.1, uTime);
+        col += vec3(0.85, 1.0, 1.0) * ca * 0.34 * uCaustics;
         float dist = length(cameraPosition - vWorld);
         col = mix(col, uFogColor, smoothstep(uFogNear, uFogFar, dist));
         if (length(vWorld.xz) > 300.0) discard;
@@ -755,6 +759,9 @@ bindSlider("waveSpeed", times, (v) => { waveSpeed = v; });
 bindSlider("caustics", times, (v) => {
   waterUniforms.uCaustics.value = v;
   seabedUniforms.uCaustics.value = v;
+});
+bindSlider("causticBlur", (v) => `${Math.round(v)}%`, (v) => {
+  seabedUniforms.uCausticBlur.value = v / 100;
 });
 bindSlider("foam", times, (v) => { waterUniforms.uFoamAmount.value = v; });
 
