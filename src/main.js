@@ -961,7 +961,7 @@ canvas.addEventListener("pointermove", (event) => {
       const h = THREE.MathUtils.clamp(
         islandUniforms.uIslandHeight.value - dy * 0.004 * panSpeed,
         0.2,
-        2.5,
+        6,
       );
       islandUniforms.uIslandHeight.value = h;
       const heightSlider = document.getElementById("s-islandHeight");
