@@ -30,11 +30,11 @@ refractionTarget.depthTexture.type = THREE.UnsignedInt248Type;
 
 // ---------------------------------------------------------------- palettes
 const DAY = {
-  deep: new THREE.Color(0x045f8c),
-  shallow: new THREE.Color(0x0da88f),
+  deep: new THREE.Color(0x024e7d),
+  shallow: new THREE.Color(0x0a9db8),
   foam: new THREE.Color(0xffffff),
-  skyTop: new THREE.Color(0x1478c8),
-  skyHorizon: new THREE.Color(0xaee6f2),
+  skyTop: new THREE.Color(0x0f6fc4),
+  skyHorizon: new THREE.Color(0x9fdcf0),
   sun: new THREE.Color(0xfff2c4),
   fog: new THREE.Color(0x9fdcec),
   sunDir: new THREE.Vector3(-0.45, 0.62, -0.64).normalize(),
@@ -260,8 +260,8 @@ const water = new THREE.Mesh(
         // deeper water turns teal. Thickness comes from the depth texture.
         float seabedY = -3.8;
         float thickness = (vWorld.y - seabedY) / max(viewDir.y, 0.08);
-        float absorption = 1.0 - exp(-thickness * 0.055);
-        vec3 waterBody = mix(refracted * mix(vec3(1.0), uShallow * 1.6, 0.38), uDeep, absorption);
+        float absorption = 1.0 - exp(-thickness * 0.09);
+        vec3 waterBody = mix(refracted * mix(vec3(1.0), uShallow * 1.6, 0.52), uDeep, absorption);
         waterBody = mix(waterBody, uShallow, crest * 0.16);
 
         vec3 col = mix(waterBody, uSky, fresnel * 0.38);
@@ -381,20 +381,27 @@ const cloudMaterial = new THREE.MeshStandardMaterial({
   color: 0xffffff,
   roughness: 1,
   metalness: 0,
-  emissive: 0xffffff,
-  emissiveIntensity: 0.22,
-  flatShading: true,
+  emissive: 0xdff2ff,
+  emissiveIntensity: 0.18,
 });
 
 const clouds = [];
 function makeCloud(x, y, z, scale) {
   const group = new THREE.Group();
-  const puffs = 5 + Math.floor(Math.random() * 3);
+  const puffs = 16 + Math.floor(Math.random() * 7);
   for (let i = 0; i < puffs; i++) {
-    const r = 2.2 + Math.random() * 2.6;
-    const puff = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 14), cloudMaterial);
-    puff.position.set((i - puffs / 2) * 2.7 + Math.random(), Math.random() * 1.1, Math.random() * 2 - 1);
-    puff.scale.y = 0.58;
+    // Puffs cluster in an ellipsoid: big domed center, smaller edges,
+    // flatter underside like a real cumulus.
+    const t = (Math.random() * 2 - 1);
+    const spread = Math.sqrt(Math.max(0, 1 - t * t));
+    const r = (1.6 + spread * 2.6) * (0.75 + Math.random() * 0.5);
+    const puff = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 18), cloudMaterial);
+    puff.position.set(
+      t * 7.5 + (Math.random() * 2 - 1) * 1.4,
+      spread * 2.4 * Math.random() + Math.random() * 0.7,
+      (Math.random() * 2 - 1) * 2.6 * spread,
+    );
+    puff.scale.y = 0.72;
     group.add(puff);
   }
   group.position.set(x, y, z);
@@ -560,7 +567,7 @@ function applyPalette(mix) {
   waterUniforms.uDeep.value = lerpColor(DAY.deep, SUNSET.deep);
   waterUniforms.uShallow.value = lerpColor(DAY.shallow, SUNSET.shallow);
   waterUniforms.uFoam.value = lerpColor(DAY.foam, SUNSET.foam);
-  waterUniforms.uSky.value = lerpColor(DAY.skyHorizon, SUNSET.skyHorizon);
+  waterUniforms.uSky.value = lerpColor(DAY.skyTop, SUNSET.skyTop).lerp(lerpColor(DAY.skyHorizon, SUNSET.skyHorizon), 0.35);
   waterUniforms.uSunColor.value = lerpColor(DAY.sun, SUNSET.sun);
   waterUniforms.uFogColor.value = lerpColor(DAY.fog, SUNSET.fog);
   const sunDir = DAY.sunDir.clone().lerp(SUNSET.sunDir, mix).normalize();
@@ -575,7 +582,7 @@ function applyPalette(mix) {
   sunLight.color = lerpColor(DAY.sun, SUNSET.sun);
   sunLight.intensity = THREE.MathUtils.lerp(DAY.lightIntensity, SUNSET.lightIntensity, mix);
   sunLight.position.copy(sunDir).multiplyScalar(120);
-  cloudMaterial.emissiveIntensity = THREE.MathUtils.lerp(0.22, 0.12, mix);
+  cloudMaterial.emissiveIntensity = THREE.MathUtils.lerp(0.18, 0.1, mix);
   seabedUniforms.uFogColor.value = lerpColor(DAY.fog, SUNSET.fog);
 }
 
