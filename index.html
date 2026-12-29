@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0b6e8c" />
   <title>Dario's Project — Prototype 0.1 "Air"</title>
   <meta name="description" content="Prototype laut open world 3D bergaya Pixar untuk Dario's Project. Air dulu, daratan kemudian." />
-  <link rel="stylesheet" href="./src/style.css?v=52" />
+  <link rel="stylesheet" href="./src/style.css?v=53" />
   <script type="importmap">
     {
       "imports": {
@@ -64,8 +64,18 @@
     <label>Lebar pantai <span id="v-beach"></span>
       <input id="s-beach" type="range" min="0.3" max="2.5" step="0.05" value="1" />
     </label>
+    <div class="panel-section">💧 Air Danau</div>
     <label>Level danau <span id="v-lake"></span>
       <input id="s-lake" type="range" min="0" max="2" step="0.05" value="1" />
+    </label>
+    <label>Riak danau <span id="v-lakeRipple"></span>
+      <input id="s-lakeRipple" type="range" min="0" max="2.5" step="0.05" value="1" />
+    </label>
+    <label>Kejernihan danau <span id="v-lakeClarity"></span>
+      <input id="s-lakeClarity" type="range" min="0" max="100" step="1" value="90" />
+    </label>
+    <label>Kecepatan riak danau <span id="v-lakeSpeed"></span>
+      <input id="s-lakeSpeed" type="range" min="0" max="2.5" step="0.05" value="1" />
     </label>
     <div class="panel-section">⌨️ Keybindings</div>
     <ul class="keys">
@@ -89,9 +99,6 @@
     <label>Tinggi POV <span id="v-povHeight"></span>
       <input id="s-povHeight" type="range" min="0" max="300" step="1" value="0" />
     </label>
-    <label>Riak danau <span id="v-lakeRipple"></span>
-      <input id="s-lakeRipple" type="range" min="0" max="2.5" step="0.05" value="1" />
-    </label>
     <p class="panel-note">Geser untuk mengubah airnya langsung. Zoom in + drag ke bawah untuk menyelam.</p>
   </aside>
 
@@ -100,6 +107,6 @@
     <p>Menuangkan lautnya…</p>
   </div>
 
-  <script type="module" src="./src/main.js?v=52"></script>
+  <script type="module" src="./src/main.js?v=53"></script>
 </body>
 </html>
