@@ -1124,6 +1124,8 @@ let runSpeedMul = 1;
 let jumpPowerMul = 1;
 let charSizeMul = 1;
 let camDist = 11;
+let showCollision = false;
+let collisionHelper = null;
 const player = {
   group: null,
   parts: {},
@@ -1332,11 +1334,28 @@ function spawnDario() {
     // Unspawn (off).
     scene.remove(player.group);
     player.group = null;
+    if (collisionHelper) { scene.remove(collisionHelper); collisionHelper = null; }
     if (btn) btn.textContent = "🧢 Dario Character";
     return;
   }
   player.group = buildDario();
   scene.add(player.group);
+  collisionHelper = new THREE.Group();
+  const capsule = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.75, 2.2, 6, 14),
+    new THREE.MeshBasicMaterial({ color: 0x00ff88, wireframe: true, transparent: true, opacity: 0.55 }),
+  );
+  capsule.position.y = 1.85;
+  collisionHelper.add(capsule);
+  const groundRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.7, 0.85, 32),
+    new THREE.MeshBasicMaterial({ color: 0x00ff88, side: THREE.DoubleSide, transparent: true, opacity: 0.8 }),
+  );
+  groundRing.rotation.x = -Math.PI / 2;
+  groundRing.position.y = 0.03;
+  collisionHelper.add(groundRing);
+  collisionHelper.visible = showCollision;
+  scene.add(collisionHelper);
   if (btn) btn.textContent = "🚫 Unspawn Dario";
   // Spawn on the south lowland of the island.
   player.pos.set(6, 0, -30);
@@ -1385,8 +1404,9 @@ function updatePlayer(dt) {
     player.velY = 0;
     player.grounded = true;
   }
-  player.group.position.copy(player.pos);
+  player.group.position.set(player.pos.x, player.pos.y + 0.13 * charSizeMul, player.pos.z);
   player.group.rotation.y = player.heading;
+  if (collisionHelper) collisionHelper.position.copy(player.pos);
 
   // Animation: idle / walk / run / jump, blended by speed.
   const targetBlend = moving ? (running ? 2 : 1) : 0;
@@ -1514,6 +1534,10 @@ bindSlider("camDist", (v) => `${Math.round(v)} m`, (v) => {
   if (player.group) orbit.radius = v;
 });
 document.getElementById("spawnDario").addEventListener("click", spawnDario);
+document.getElementById("s-showCollision").addEventListener("change", (e) => {
+  showCollision = e.target.checked;
+  if (collisionHelper) collisionHelper.visible = showCollision;
+});
 bindSlider("lake", times, (v) => {
   if (lakeMesh) {
     lakeMesh.position.y = 0.62 * v;

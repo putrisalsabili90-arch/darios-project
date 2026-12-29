@@ -208,3 +208,6 @@ body {
   cursor: pointer;
 }
 .spawn-btn:hover { background: #f05151; }
+
+.check-row { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; margin: 6px 0 10px; cursor: pointer; }
+.check-row input { width: 18px; height: 18px; accent-color: #38b6d3; }
