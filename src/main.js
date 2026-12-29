@@ -1126,6 +1126,7 @@ let charSizeMul = 1;
 let camDist = 11;
 let showCollision = false;
 let collisionHelper = null;
+let collisionMeshes = [];
 const player = {
   group: null,
   parts: {},
@@ -1163,6 +1164,20 @@ function buildDario() {
   denimTex.repeat.set(2, 2);
   const denim = new THREE.MeshStandardMaterial({ map: denimTex, roughness: 0.8 });
 
+  collisionMeshes = [];
+  const addCollision = (parent, geo, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) => {
+    const m = new THREE.Mesh(
+      geo,
+      new THREE.MeshBasicMaterial({ color: 0x00ff88, wireframe: true, transparent: true, opacity: 0.5 }),
+    );
+    m.position.set(x, y, z);
+    m.scale.set(sx, sy, sz);
+    m.visible = showCollision;
+    parent.add(m);
+    collisionMeshes.push(m);
+    return m;
+  };
+
   const hips = new THREE.Group();
   hips.position.y = 0.92;
   g.add(hips);
@@ -1172,6 +1187,7 @@ function buildDario() {
   belly.position.y = 0.22;
   belly.scale.set(1.05, 1.0, 0.9);
   hips.add(belly);
+  addCollision(hips, new THREE.SphereGeometry(0.47, 14, 10), 0, 0.35, 0, 1.05, 1.15, 0.92);
   const shirt = new THREE.Mesh(new THREE.SphereGeometry(0.4, 28, 22), red);
   shirt.position.y = 0.58;
   shirt.scale.set(1.12, 0.82, 0.86);
@@ -1204,6 +1220,7 @@ function buildDario() {
   const skull = new THREE.Mesh(new THREE.SphereGeometry(0.4, 40, 28), skin);
   skull.scale.set(1.02, 0.95, 0.95);
   head.add(skull);
+  addCollision(head, new THREE.SphereGeometry(0.43, 16, 12), 0, 0.02, 0, 1.02, 1.0, 0.98);
   const cheeks = new THREE.Mesh(new THREE.SphereGeometry(0.3, 24, 18), skin);
   cheeks.position.set(0, -0.16, 0.1);
   cheeks.scale.set(1.05, 0.75, 0.9);
@@ -1281,12 +1298,14 @@ function buildDario() {
     const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.145, 0.16, 8, 16), red);
     sleeve.position.y = -0.14;
     shoulder.add(sleeve);
+    addCollision(shoulder, new THREE.CapsuleGeometry(0.17, 0.2, 4, 10), 0, -0.16, 0);
     const elbow = new THREE.Group();
     elbow.position.y = -0.34;
     shoulder.add(elbow);
     const fore = new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.24, 6, 12), skin);
     fore.position.y = -0.17;
     elbow.add(fore);
+    addCollision(elbow, new THREE.CapsuleGeometry(0.14, 0.34, 4, 10), 0, -0.3, 0);
     const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.14, 0.12, 16), white);
     cuff.position.y = -0.36;
     elbow.add(cuff);
@@ -1304,16 +1323,19 @@ function buildDario() {
     const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.185, 0.24, 8, 16), denim);
     thigh.position.y = -0.22;
     hip.add(thigh);
+    addCollision(hip, new THREE.CapsuleGeometry(0.21, 0.26, 4, 10), 0, -0.22, 0);
     const knee = new THREE.Group();
     knee.position.y = -0.46;
     hip.add(knee);
     const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.24, 6, 12), denim);
     shin.position.y = -0.17;
     knee.add(shin);
+    addCollision(knee, new THREE.CapsuleGeometry(0.17, 0.24, 4, 10), 0, -0.17, 0);
     const boot = new THREE.Mesh(new THREE.SphereGeometry(0.16, 18, 14), brown);
     boot.position.set(0, -0.42, 0.09);
     boot.scale.set(0.95, 0.6, 1.7);
     knee.add(boot);
+    addCollision(knee, new THREE.BoxGeometry(0.3, 0.2, 0.58), 0, -0.42, 0.09);
     hips.add(hip);
     return { hip, knee };
   };
@@ -1342,12 +1364,6 @@ function spawnDario() {
   player.group = buildDario();
   scene.add(player.group);
   collisionHelper = new THREE.Group();
-  const capsule = new THREE.Mesh(
-    new THREE.CapsuleGeometry(0.75, 2.2, 6, 14),
-    new THREE.MeshBasicMaterial({ color: 0x00ff88, wireframe: true, transparent: true, opacity: 0.55 }),
-  );
-  capsule.position.y = 1.85;
-  collisionHelper.add(capsule);
   const groundRing = new THREE.Mesh(
     new THREE.RingGeometry(0.7, 0.85, 32),
     new THREE.MeshBasicMaterial({ color: 0x00ff88, side: THREE.DoubleSide, transparent: true, opacity: 0.8 }),
@@ -1538,6 +1554,7 @@ document.getElementById("spawnDario").addEventListener("click", spawnDario);
 document.getElementById("s-showCollision").addEventListener("change", (e) => {
   showCollision = e.target.checked;
   if (collisionHelper) collisionHelper.visible = showCollision;
+  for (const m of collisionMeshes) m.visible = showCollision;
 });
 bindSlider("lake", times, (v) => {
   if (lakeMesh) {
