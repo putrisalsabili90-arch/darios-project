@@ -662,6 +662,7 @@ function applyPalette(mix) {
 
 
 // ---------------------------------------------------------- settings panel
+let waveSpeed = 1;
 const panel = document.getElementById("panel");
 const panelToggle = document.getElementById("panelToggle");
 function setPanel(open) {
@@ -717,7 +718,6 @@ resize();
 const clock = new THREE.Clock();
 let clockTime = 0;
 let waterTime = 0;
-let waveSpeed = 1;
 let frames = 0;
 let fpsTimer = 0;
 let firstFrame = true;
