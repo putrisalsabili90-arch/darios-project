@@ -1178,8 +1178,8 @@ function buildDario() {
     dctx.fillRect(0, i, 256, 1);
   }
   dctx.strokeStyle = "rgba(255,170,60,0.9)";
-  dctx.lineWidth = 3;
-  dctx.setLineDash([10, 7]);
+  dctx.lineWidth = 6;
+  dctx.setLineDash([16, 10]);
   for (const x of [32, 128, 224]) {
     dctx.beginPath(); dctx.moveTo(x, 0); dctx.lineTo(x, 256); dctx.stroke();
   }
@@ -1189,7 +1189,7 @@ function buildDario() {
   dctx.setLineDash([]);
   const denimTex = new THREE.CanvasTexture(denimCanvas);
   denimTex.wrapS = denimTex.wrapT = THREE.RepeatWrapping;
-  denimTex.repeat.set(2, 2);
+  denimTex.repeat.set(1, 1);
   const denim = new THREE.MeshStandardMaterial({ map: denimTex, roughness: 0.8 });
 
   collisionMeshes = [];
@@ -1212,8 +1212,8 @@ function buildDario() {
 
   // Chubby torso: red t-shirt under denim overalls with bib pocket.
   const bellyProfile = [
-    [0.02, -0.42], [0.3, -0.4], [0.43, -0.28], [0.47, -0.05],
-    [0.45, 0.18], [0.38, 0.36], [0.26, 0.46], [0.02, 0.5],
+    [0.02, -0.42], [0.28, -0.4], [0.39, -0.28], [0.43, -0.05],
+    [0.41, 0.18], [0.35, 0.36], [0.24, 0.46], [0.02, 0.5],
   ].map(([x, y]) => new THREE.Vector2(x, y));
   const belly = new THREE.Mesh(new THREE.LatheGeometry(bellyProfile, 36), denim);
   belly.position.y = 0.22;
@@ -1243,7 +1243,8 @@ function buildDario() {
   // Head: big, round, blue eyes, white brows and side hair, handlebar
   // mustache, red cap with D emblem.
   const head = new THREE.Group();
-  head.position.y = 1.08;
+  head.position.y = 1.1;
+  head.scale.setScalar(1.14);
   hips.add(head);
   const headProfile = [
     [0.02, -0.38], [0.2, -0.36], [0.33, -0.26], [0.4, -0.08],
@@ -1322,7 +1323,7 @@ function buildDario() {
   // Arms: red short sleeves, skin forearms, white gloves with cuffs.
   const makeArm = (side) => {
     const shoulder = new THREE.Group();
-    shoulder.position.set(0.56 * side, 0.68, 0);
+    shoulder.position.set(0.52 * side, 0.68, 0.06);
     const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.145, 0.16, 8, 16), red);
     sleeve.position.y = -0.14;
     shoulder.add(sleeve);
@@ -1337,7 +1338,7 @@ function buildDario() {
     const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.14, 0.12, 16), white);
     cuff.position.y = -0.36;
     elbow.add(cuff);
-    const glove = new THREE.Mesh(new THREE.SphereGeometry(0.15, 18, 14), white);
+    const glove = new THREE.Mesh(new THREE.SphereGeometry(0.17, 20, 16), white);
     glove.position.y = -0.5;
     glove.scale.set(0.95, 1.2, 1.05);
     elbow.add(glove);
@@ -1516,8 +1517,8 @@ function updatePlayer(dt) {
     P.armR.shoulder.rotation.x = swing * 0.85;
     P.armL.shoulder.rotation.z = 0.34 + Math.sin(clockTime * 1.6) * 0.03;
     P.armR.shoulder.rotation.z = -0.34 - Math.sin(clockTime * 1.6) * 0.03;
-    P.armL.elbow.rotation.x = -0.35 - Math.max(0, swing) * 0.4;
-    P.armR.elbow.rotation.x = -0.35 - Math.max(0, swing2) * 0.4;
+    P.armL.elbow.rotation.x = -0.55 - Math.max(0, swing) * 0.4;
+    P.armR.elbow.rotation.x = -0.55 - Math.max(0, swing2) * 0.4;
     // Arm-vs-body collision: forearms are pushed outward so they can
     // never sink into the belly, in idle, walk and run alike.
     P.armL.elbow.rotation.z = 0.22;
