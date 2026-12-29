@@ -185,8 +185,8 @@ const water = new THREE.Mesh(
           if (age < 0.0 || age > 2.6 || r.w <= 0.0) continue;
           float d = length(p - r.xy);
           float front = age * 4.4;
-          float envelope = exp(-abs(d - front) * 1.25) * exp(-age * 1.35);
-          total += sin((d - front) * 5.5) * envelope * 0.16 * r.w;
+          float envelope = exp(-abs(d - front) * 0.95) * exp(-age * 1.15);
+          total += sin((d - front) * 4.6) * envelope * 0.3 * r.w;
         }
         return total;
       }
@@ -357,7 +357,7 @@ const water = new THREE.Mesh(
           * smoothstep(0.45, 0.62, lace + breakup * 0.25);
         foam = max(foam, edgeFoam);
         col = mix(col, uFoam, foam * 0.88);
-        col = mix(col, uFoam, clamp(vRipple * 2.4, 0.0, 0.55));
+        col = mix(col, uFoam, clamp(vRipple * 1.9, 0.0, 0.6));
 
         float dist = length(cameraPosition - vWorld);
         float fogFactor = smoothstep(uFogNear, uFogFar, dist);
@@ -605,16 +605,18 @@ function spawnRipple(point, t) {
   rippleSlot = (rippleSlot + 1) % 8;
 
   // 3D droplet spheres with gravity, stretched by their velocity.
-  const count = Math.max(0, Math.round(34 * splashStrength));
+  const count = Math.max(0, Math.round(64 * splashStrength));
   if (count === 0) return;
   const mesh = new THREE.InstancedMesh(
-    new THREE.SphereGeometry(0.09, 10, 8),
+    new THREE.SphereGeometry(0.07, 10, 8),
     new THREE.MeshStandardMaterial({
-      color: 0xbfeaff,
-      roughness: 0.08,
+      color: 0xe8f7ff,
+      emissive: 0x9fd4e8,
+      emissiveIntensity: 0.35,
+      roughness: 0.05,
       metalness: 0,
       transparent: true,
-      opacity: 0.88,
+      opacity: 0.6,
     }),
     count,
   );
@@ -625,10 +627,12 @@ function spawnRipple(point, t) {
   for (let i = 0; i < count; i++) {
     positions.push(origin.clone());
     const angle = Math.random() * Math.PI * 2;
-    const spread = (0.4 + Math.random() * 1.6) * splashStrength;
+    // Crown splash: most droplets fly outward in a ring, a few go straight up.
+    const crown = Math.random() < 0.75;
+    const spread = (crown ? 1.1 + Math.random() * 1.5 : Math.random() * 0.5) * splashStrength;
     velocities.push(new THREE.Vector3(
       Math.cos(angle) * spread,
-      (2.8 + Math.random() * 2.6) * splashStrength,
+      (crown ? 2.2 + Math.random() * 1.8 : 3.6 + Math.random() * 2.2) * splashStrength,
       Math.sin(angle) * spread,
     ));
   }
@@ -937,12 +941,13 @@ function animate() {
       const speed = v.length();
       const alive = pos.y > drop.originY - 0.25 || v.y > 0;
       dummy.position.copy(pos);
-      dummy.scale.set(1, alive ? 1 + speed * 0.16 : 0.0001, 1);
+      const base = 0.7 + ((j * 37) % 10) / 14;
+      dummy.scale.set(base, alive ? base * (1 + speed * 0.14) : 0.0001, base);
       dummy.updateMatrix();
       drop.mesh.setMatrixAt(j, dummy.matrix);
     }
     drop.mesh.instanceMatrix.needsUpdate = true;
-    drop.mesh.material.opacity = Math.max(0, 0.88 - drop.age * 0.75);
+    drop.mesh.material.opacity = Math.max(0, 0.6 - drop.age * 0.5);
     if (drop.age > 1.25) {
       scene.remove(drop.mesh);
       drop.mesh.geometry.dispose();
