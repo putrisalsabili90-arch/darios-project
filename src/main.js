@@ -1420,8 +1420,8 @@ function updatePlayer(dt) {
   }
   P.head.rotation.y = Math.sin(clockTime * 0.5) * 0.08 * (1 - Math.min(b, 1));
   // Camera follows the character.
-  orbit.target.x += (player.pos.x - orbit.target.x) * Math.min(1, dt * 5);
-  orbit.target.z += (player.pos.z - orbit.target.z) * Math.min(1, dt * 5);
+  orbit.target.x += (player.pos.x - orbit.target.x) * Math.min(1, dt * 8);
+  orbit.target.z += (player.pos.z - orbit.target.z) * Math.min(1, dt * 8);
 }
 
 // ---------------------------------------------------------- settings panel
