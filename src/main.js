@@ -212,6 +212,14 @@ const water = new THREE.Mesh(
         );
       }
 
+      float causticPattern(vec2 p, float t) {
+        float c = 0.0;
+        c += sin(p.x * 1.6 + t * 1.3 + sin(p.y * 1.3 - t));
+        c += sin(p.y * 1.9 - t * 1.1 + sin(p.x * 1.1 + t * 0.8));
+        c += sin((p.x + p.y) * 1.2 + t * 0.7);
+        return pow(clamp(c / 3.0 * 0.5 + 0.5, 0.0, 1.0), 4.0);
+      }
+
       float viewZFromDepth(float depth) {
         return (uNear * uFar) / ((uFar - uNear) * depth - uFar);
       }
@@ -245,6 +253,12 @@ const water = new THREE.Mesh(
         waterBody = mix(waterBody, uShallow, crest * 0.16);
 
         vec3 col = mix(waterBody, uSky, fresnel * 0.38);
+
+        // Water caustics: sunlight focused by the waves, dancing over the
+        // seabed and fading as the water gets deeper.
+        float caustics = causticPattern(vWorld.xz * 0.55, uTime);
+        float caustics2 = causticPattern(vWorld.xz * 1.15 + 7.3, uTime * 1.25);
+        col += uSunColor * (caustics * 0.34 + caustics2 * 0.16) * (1.0 - absorption);
 
         // Sun sparkle.
         vec3 halfDir = normalize(viewDir + normalize(uSunDir));
@@ -321,13 +335,13 @@ const seabed = new THREE.Mesh(
         c += sin(p.x * 1.6 + t * 1.3 + sin(p.y * 1.3 - t)) ;
         c += sin(p.y * 1.9 - t * 1.1 + sin(p.x * 1.1 + t * 0.8));
         c += sin((p.x + p.y) * 1.2 + t * 0.7);
-        return pow(clamp(c / 3.0 * 0.5 + 0.5, 0.0, 1.0), 3.0);
+        return pow(clamp(c / 3.0 * 0.5 + 0.5, 0.0, 1.0), 4.0);
       }
       void main() {
         float patch = noise(vWorld.xz * 0.045);
         vec3 col = mix(uSandShadow, uSand, patch);
         float ca = caustic(vWorld.xz * 0.55, uTime);
-        col += vec3(1.0, 0.98, 0.9) * ca * 0.38;
+        col += vec3(1.0, 0.98, 0.9) * ca * 0.72;
         float dist = length(cameraPosition - vWorld);
         col = mix(col, uFogColor, smoothstep(80.0, 300.0, dist));
         gl_FragColor = vec4(col, 1.0);
