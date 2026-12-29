@@ -6,8 +6,9 @@ daratan berupa pulau tumbuh di dalamnya.
 
 ## Mainkan prototype-nya
 
-**Prototype 0.1 "Air"** — laut hidup dengan ombak, buih, awan, camar, dan
-pelampung yang bergoyang mengikuti gelombang. Belum ada daratan. Air dulu.
+**Prototype 0.1 "Air"** — air murni dulu: laut jernih dengan ombak,
+refraction, caustics di dasar pasir, buih, dan awan. Belum ada daratan,
+pelampung, burung, ikan, atau karang. Air dulu, polos.
 
 - Buka di browser HP atau desktop: https://putrisalsabili90-arch.github.io/darios-project/
 - Seret untuk melihat sekeliling, cubit atau scroll untuk zoom.

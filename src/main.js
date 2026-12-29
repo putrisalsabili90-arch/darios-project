@@ -111,7 +111,7 @@ const sky = new THREE.Mesh(
 scene.add(sky);
 
 // -------------------------------------------------------------------- water
-// One wave formula, shared by the shader and by JavaScript (buoy bobbing).
+// One wave formula for the water shader.
 function waveHeight(x, z, t) {
   return (
     Math.sin(x * 0.11 + t * 1.15) * 0.22 +
@@ -286,8 +286,8 @@ water.rotation.x = -Math.PI / 2;
 scene.add(water);
 
 // ------------------------------------------------------------- underwater
-// What the refraction reveals: a sandy seabed with moving caustic light,
-// rocks, coral, seaweed, and a small school of fish.
+// Pure water first: what the refraction reveals is only a plain sandy
+// seabed with moving caustic light. No buoy, birds, fish, or coral yet.
 const underwater = new THREE.Group();
 scene.add(underwater);
 
@@ -351,69 +351,6 @@ const seabed = new THREE.Mesh(
 seabed.rotation.x = -Math.PI / 2;
 seabed.position.y = -3.8;
 underwater.add(seabed);
-
-{
-  const rockMat = new THREE.MeshStandardMaterial({ color: 0xe2d7c4, roughness: 0.95, flatShading: true, emissive: 0x9a8c74, emissiveIntensity: 0.55 });
-  const coralMats = [0xff8fa3, 0xffa26b, 0xc39bff].map(
-    (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7, flatShading: true, emissive: c, emissiveIntensity: 0.6 }),
-  );
-  const weedMat = new THREE.MeshStandardMaterial({ color: 0x35c47e, roughness: 0.8, flatShading: true, emissive: 0x1d7a4c, emissiveIntensity: 0.45 });
-
-  const spots = [
-    [-16, -22], [14, -30], [-30, -6], [26, -12], [-8, -42],
-    [34, -38], [-38, -30], [6, -18], [-22, 8], [20, 4],
-  ];
-  for (const [x, z] of spots) {
-    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.0 + Math.random() * 1.1, 0), rockMat);
-    rock.position.set(x, -3.6 + Math.random() * 0.7, z);
-    rock.scale.y = 0.62;
-    rock.rotation.set(Math.random(), Math.random() * 3, Math.random());
-    underwater.add(rock);
-
-    for (let i = 0; i < 3; i++) {
-      const coral = new THREE.Mesh(
-        new THREE.ConeGeometry(0.58, 1.5 + Math.random() * 1.1, 7),
-        coralMats[Math.floor(Math.random() * coralMats.length)],
-      );
-      coral.position.set(x + (Math.random() * 3 - 1.5), -3.2, z + (Math.random() * 3 - 1.5));
-      coral.rotation.z = Math.random() * 0.5 - 0.25;
-      underwater.add(coral);
-    }
-    for (let i = 0; i < 4; i++) {
-      const weed = new THREE.Mesh(new THREE.ConeGeometry(0.22, 2.4 + Math.random() * 1.6, 6), weedMat);
-      weed.position.set(x + (Math.random() * 4 - 2), -2.6, z + (Math.random() * 4 - 2));
-      weed.rotation.z = Math.random() * 0.45 - 0.22;
-      underwater.add(weed);
-    }
-  }
-}
-
-const fishes = [];
-{
-  const fishMat = new THREE.MeshStandardMaterial({ color: 0xff9f43, roughness: 0.55, flatShading: true, emissive: 0xcc6a1a, emissiveIntensity: 0.45 });
-  const fishMat2 = new THREE.MeshStandardMaterial({ color: 0xffd93d, roughness: 0.55, flatShading: true, emissive: 0xc9a227, emissiveIntensity: 0.45 });
-  for (let i = 0; i < 14; i++) {
-    const fish = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), i % 2 ? fishMat : fishMat2);
-    body.scale.set(1.7, 0.85, 0.55);
-    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.62, 4), i % 2 ? fishMat : fishMat2);
-    tail.rotation.z = Math.PI / 2;
-    tail.position.x = -0.85;
-    tail.scale.z = 0.35;
-    fish.add(body, tail);
-    fish.scale.setScalar(1.45);
-    underwater.add(fish);
-    fishes.push({
-      group: fish,
-      radius: 13 + (i % 5) * 3.2,
-      height: -1.5 - (i % 3) * 0.55,
-      speed: 0.14 + (i % 4) * 0.02,
-      phase: i * 0.85,
-      centerZ: -20,
-    });
-  }
-}
-
 // ------------------------------------------------------------------- clouds
 const cloudMaterial = new THREE.MeshStandardMaterial({
   color: 0xffffff,
@@ -448,60 +385,6 @@ makeCloud(120, 44, -70, 2.2);
 makeCloud(10, 60, -190, 3.8);
 makeCloud(-40, 38, 90, 1.8);
 makeCloud(95, 46, 80, 2.1);
-
-// --------------------------------------------------------------------- buoy
-// A little red-and-white buoy gives the sea scale, and proves the waves move
-// things. Land and characters arrive in later milestones.
-const buoy = new THREE.Group();
-{
-  const red = new THREE.MeshStandardMaterial({ color: 0xe23b2e, roughness: 0.55 });
-  const white = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 });
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.45, 1.5, 24), red);
-  base.position.y = 0.4;
-  const stripe = new THREE.Mesh(new THREE.CylinderGeometry(1.02, 1.18, 0.55, 24), white);
-  stripe.position.y = 1.25;
-  const top = new THREE.Mesh(new THREE.SphereGeometry(0.62, 24, 18), red);
-  top.position.y = 2.05;
-  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.1, 10), white);
-  mast.position.y = 2.8;
-  const lamp = new THREE.Mesh(
-    new THREE.SphereGeometry(0.3, 18, 14),
-    new THREE.MeshStandardMaterial({ color: 0xffd76a, emissive: 0xffb52e, emissiveIntensity: 1.6 }),
-  );
-  lamp.position.y = 3.45;
-  buoy.add(base, stripe, top, mast, lamp);
-}
-buoy.position.set(9, 0, -14);
-scene.add(buoy);
-
-// -------------------------------------------------------------------- gulls
-const gulls = [];
-{
-  const wingGeo = new THREE.BoxGeometry(1.7, 0.05, 0.42);
-  const wingMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  for (let i = 0; i < 6; i++) {
-    const gull = new THREE.Group();
-    const left = new THREE.Mesh(wingGeo, wingMat);
-    left.position.x = -0.82;
-    const right = new THREE.Mesh(wingGeo, wingMat);
-    right.position.x = 0.82;
-    const leftPivot = new THREE.Group();
-    const rightPivot = new THREE.Group();
-    leftPivot.add(left);
-    rightPivot.add(right);
-    gull.add(leftPivot, rightPivot);
-    scene.add(gull);
-    gulls.push({
-      group: gull,
-      leftPivot,
-      rightPivot,
-      radius: 34 + i * 9,
-      height: 17 + (i % 3) * 4,
-      speed: 0.05 + i * 0.008,
-      phase: i * 1.7,
-    });
-  }
-}
 
 // ------------------------------------------------------------- tap ripples
 const ripples = [];
@@ -703,17 +586,6 @@ function animate() {
   waterUniforms.uTime.value = t;
   seabedUniforms.uTime.value = t;
 
-  for (const fish of fishes) {
-    const a = t * fish.speed + fish.phase;
-    fish.group.position.set(
-      Math.cos(a) * fish.radius,
-      fish.height + Math.sin(t * 1.6 + fish.phase * 2.0) * 0.28,
-      Math.sin(a) * fish.radius * 0.72 + fish.centerZ,
-    );
-    fish.group.rotation.y = -a - Math.PI / 2 + Math.PI;
-    fish.group.rotation.z = Math.sin(t * 6 + fish.phase * 4.0) * 0.14;
-  }
-
   // Palette transition.
   if (Math.abs(sunsetMix - sunsetTarget) > 0.001) {
     sunsetMix += (sunsetTarget - sunsetMix) * Math.min(1, dt * 2.2);
@@ -738,27 +610,10 @@ function animate() {
   );
   camera.lookAt(orbit.target);
 
-  // Buoy rides the same waves the shader draws.
-  const bx = buoy.position.x;
-  const bz = buoy.position.z;
-  buoy.position.y = waveHeight(bx, bz, t) - 0.25;
-  buoy.rotation.x = (waveHeight(bx, bz + 1.6, t) - waveHeight(bx, bz - 1.6, t)) * 0.16;
-  buoy.rotation.z = (waveHeight(bx - 1.6, bz, t) - waveHeight(bx + 1.6, bz, t)) * 0.16;
-
   // Clouds drift and wrap around.
   for (const cloud of clouds) {
     cloud.group.position.x += cloud.speed * dt;
     if (cloud.group.position.x > 210) cloud.group.position.x = -210;
-  }
-
-  // Gulls circle and flap.
-  for (const gull of gulls) {
-    const a = t * gull.speed + gull.phase;
-    gull.group.position.set(Math.cos(a) * gull.radius, gull.height + Math.sin(t * 0.9 + gull.phase) * 1.2, Math.sin(a) * gull.radius - 18);
-    gull.group.rotation.y = -a;
-    const flap = Math.sin(t * 7 + gull.phase * 3) * 0.55;
-    gull.leftPivot.rotation.z = flap;
-    gull.rightPivot.rotation.z = -flap;
   }
 
   // Ripples expand and fade.
@@ -798,22 +653,18 @@ function animate() {
     }
   }
 
-  // Refraction pass: only what is under the water. Clouds, gulls, and the
-  // buoy stay out, otherwise their distorted images smear across the
-  // surface as dark blotches. Sky reflection comes from the fresnel term.
+  // Refraction pass: only what is under the water. Clouds stay out,
+  // otherwise their distorted images smear across the surface as dark
+  // blotches. Sky reflection comes from the fresnel term.
   water.visible = false;
-  buoy.visible = false;
   for (const cloud of clouds) cloud.group.visible = false;
-  for (const gull of gulls) gull.group.visible = false;
   for (const ripple of ripples) ripple.ring.visible = false;
   for (const drop of droplets) drop.points.visible = false;
   renderer.setRenderTarget(refractionTarget);
   renderer.render(scene, camera);
   renderer.setRenderTarget(null);
   water.visible = true;
-  buoy.visible = true;
   for (const cloud of clouds) cloud.group.visible = true;
-  for (const gull of gulls) gull.group.visible = true;
   for (const ripple of ripples) ripple.ring.visible = true;
   for (const drop of droplets) drop.points.visible = true;
 
