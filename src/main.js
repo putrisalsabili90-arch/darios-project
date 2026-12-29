@@ -105,8 +105,11 @@ const sky = new THREE.Mesh(
         col += uSunColor * pow(sunAmount, 220.0) * 1.6;  // sun disc
         col += uSunColor * pow(sunAmount, 8.0) * 0.28;   // warm glow
         // Underwater the world beyond the surface becomes deep blue.
-        vec3 under = mix(vec3(0.01, 0.16, 0.28), vec3(0.05, 0.42, 0.58), pow(max(h, 0.0), 0.7));
+        vec3 under = mix(vec3(0.004, 0.1, 0.24), vec3(0.03, 0.38, 0.56), pow(max(h, 0.0), 0.7));
         under += uSunColor * pow(sunAmount, 24.0) * 0.5;
+        float azimuth = atan(vDir.x, vDir.z);
+        float rays = pow(0.5 + 0.5 * sin(azimuth * 14.0 + sin(azimuth * 5.0) * 2.0), 6.0);
+        under += vec3(0.35, 0.75, 0.85) * rays * pow(max(h, 0.0), 1.6) * 0.16;
         col = mix(col, under, uUnderwater);
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
@@ -361,8 +364,8 @@ scene.add(underwater);
 
 const seabedUniforms = {
   uTime: { value: 0 },
-  uSand: { value: new THREE.Color(0xe6c07a) },
-  uSandShadow: { value: new THREE.Color(0xd9ad63) },
+  uSand: { value: new THREE.Color(0xbfe3cf) },
+  uSandShadow: { value: new THREE.Color(0x7fc4b8) },
   uFogColor: { value: DAY.fog.clone() },
   uCaustics: { value: 1 },
 };
@@ -420,6 +423,8 @@ const seabed = new THREE.Mesh(
       void main() {
         float patch = noise(vWorld.xz * 0.045);
         vec3 col = mix(uSandShadow, uSand, patch);
+        float ripple = sin(vWorld.x * 1.9 + noise(vWorld.xz * 0.35) * 6.0);
+        col *= 0.94 + ripple * 0.06;
         float ca = caustic(vWorld.xz * 0.55, uTime);
         col += vec3(0.85, 1.0, 1.0) * ca * 0.55 * uCaustics;
         float dist = length(cameraPosition - vWorld);
@@ -789,7 +794,7 @@ function animate() {
   const fogFar = THREE.MathUtils.lerp(320, 110, underwaterK);
   waterUniforms.uFogNear.value = fogNear;
   waterUniforms.uFogFar.value = fogFar;
-  const underFog = new THREE.Color(0x045a7d);
+  const underFog = new THREE.Color(0x046a9e);
   const baseFog = DAY.fog.clone().lerp(SUNSET.fog, sunsetMix);
   waterUniforms.uFogColor.value.copy(baseFog).lerp(underFog, underwaterK);
   seabedUniforms.uFogColor.value.copy(baseFog).lerp(underFog, underwaterK);
