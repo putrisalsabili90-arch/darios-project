@@ -139,7 +139,7 @@ const waterUniforms = {
 };
 
 const water = new THREE.Mesh(
-  new THREE.PlaneGeometry(520, 520, 210, 210),
+  new THREE.PlaneGeometry(620, 620, 220, 220),
   new THREE.ShaderMaterial({
     uniforms: waterUniforms,
     vertexShader: /* glsl */ `
@@ -212,6 +212,17 @@ const water = new THREE.Mesh(
         );
       }
 
+      float fbm(vec2 p) {
+        float v = 0.0;
+        float amp = 0.5;
+        for (int i = 0; i < 4; i++) {
+          v += amp * noise(p);
+          p = p * 2.13 + vec2(17.3, 9.1);
+          amp *= 0.5;
+        }
+        return v;
+      }
+
       float causticPattern(vec2 p, float t) {
         float c = 0.0;
         c += sin(p.x * 1.6 + t * 1.3 + sin(p.y * 1.3 - t));
@@ -266,16 +277,23 @@ const water = new THREE.Mesh(
         float glitter = smoothstep(0.93, 1.0, noise(vWorld.xz * 3.2 + uTime * 1.4));
         col += uSunColor * glitter * 0.07;
 
-        // Soft foam on the highest crests, broken up by noise.
-        float foamNoise = noise(vWorld.xz * 0.9 + vec2(0.0, uTime * 0.28));
-        float foam = smoothstep(0.52, 0.78, vHeight + (foamNoise - 0.5) * 0.34);
-        float edgeFoam = smoothstep(1.1, 0.12, thickness) * (0.55 + foamNoise * 0.45);
+        // Crisp lacy foam on the highest crests: layered noise with a
+        // sharp threshold, so edges stay defined instead of blurry.
+        float lace = fbm(vWorld.xz * 1.35 + vec2(uTime * 0.22, uTime * 0.16));
+        float breakup = smoothstep(0.32, 0.72, noise(vWorld.xz * 6.5 - uTime * 0.6));
+        float foam = smoothstep(0.6, 0.68, lace * 0.68 + vHeight * 0.42) * breakup;
+        float edgeFoam = smoothstep(1.1, 0.12, thickness)
+          * smoothstep(0.45, 0.62, lace + breakup * 0.25);
         foam = max(foam, edgeFoam);
-        col = mix(col, uFoam, foam * 0.75);
+        col = mix(col, uFoam, foam * 0.88);
 
         float dist = length(cameraPosition - vWorld);
         float fogFactor = smoothstep(uFogNear, uFogFar, dist);
         col = mix(col, uFogColor, fogFactor);
+        // Round world, no square corners: fade the rim into the horizon.
+        float rim = smoothstep(250.0, 295.0, length(vWorld.xz));
+        col = mix(col, uFogColor, rim);
+        if (length(vWorld.xz) > 300.0) discard;
 
         gl_FragColor = vec4(col, 1.0);
       }
@@ -298,7 +316,7 @@ const seabedUniforms = {
   uFogColor: { value: DAY.fog.clone() },
 };
 const seabed = new THREE.Mesh(
-  new THREE.PlaneGeometry(520, 520, 1, 1),
+  new THREE.PlaneGeometry(620, 620, 1, 1),
   new THREE.ShaderMaterial({
     uniforms: seabedUniforms,
     vertexShader: /* glsl */ `
@@ -343,6 +361,7 @@ const seabed = new THREE.Mesh(
         col += vec3(1.0, 0.98, 0.9) * ca * 0.42;
         float dist = length(cameraPosition - vWorld);
         col = mix(col, uFogColor, smoothstep(80.0, 300.0, dist));
+        if (length(vWorld.xz) > 300.0) discard;
         gl_FragColor = vec4(col, 1.0);
       }
     `,
