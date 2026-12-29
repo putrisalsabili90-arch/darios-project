@@ -353,7 +353,7 @@ seabed.position.y = -3.8;
 underwater.add(seabed);
 
 {
-  const rockMat = new THREE.MeshStandardMaterial({ color: 0x7d93a8, roughness: 0.95, flatShading: true });
+  const rockMat = new THREE.MeshStandardMaterial({ color: 0xa8bfd2, roughness: 0.95, flatShading: true, emissive: 0x39505f, emissiveIntensity: 0.35 });
   const coralMats = [0xff8fa3, 0xffa26b, 0xc39bff].map(
     (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7, flatShading: true }),
   );
@@ -798,14 +798,22 @@ function animate() {
     }
   }
 
-  // Refraction pass: everything except the water surface itself.
+  // Refraction pass: only what is under the water. Clouds, gulls, and the
+  // buoy stay out, otherwise their distorted images smear across the
+  // surface as dark blotches. Sky reflection comes from the fresnel term.
   water.visible = false;
+  buoy.visible = false;
+  for (const cloud of clouds) cloud.group.visible = false;
+  for (const gull of gulls) gull.group.visible = false;
   for (const ripple of ripples) ripple.ring.visible = false;
   for (const drop of droplets) drop.points.visible = false;
   renderer.setRenderTarget(refractionTarget);
   renderer.render(scene, camera);
   renderer.setRenderTarget(null);
   water.visible = true;
+  buoy.visible = true;
+  for (const cloud of clouds) cloud.group.visible = true;
+  for (const gull of gulls) gull.group.visible = true;
   for (const ripple of ripples) ripple.ring.visible = true;
   for (const drop of droplets) drop.points.visible = true;
 
