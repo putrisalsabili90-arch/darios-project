@@ -16,7 +16,7 @@ renderer.toneMappingExposure = 1.0;
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0x9fdcec, 90, 320);
 
-const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 800);
+const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 4000);
 
 // The scene behind the water is rendered into this target each frame so the
 // water shader can refract it, which is what makes the sea look clear.
@@ -77,7 +77,7 @@ const skyUniforms = {
 };
 
 const sky = new THREE.Mesh(
-  new THREE.SphereGeometry(950, 32, 20),
+  new THREE.SphereGeometry(1700, 32, 20),
   new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
@@ -155,7 +155,7 @@ const waterUniforms = {
 };
 
 const water = new THREE.Mesh(
-  new THREE.PlaneGeometry(1400, 1400, 220, 220),
+  new THREE.PlaneGeometry(2500, 2500, 220, 220),
   new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
     uniforms: waterUniforms,
@@ -303,7 +303,7 @@ const water = new THREE.Mesh(
           col += uSunColor * pow(max(dot(nn, halfDir), 0.0), 90.0) * 0.8;
           float dist = length(cameraPosition - vWorld);
           col = mix(col, uFogColor, smoothstep(uFogNear, uFogFar, dist));
-          if (length(vWorld.xz) > 680.0) discard;
+          if (length(vWorld.xz) > 1200.0) discard;
           gl_FragColor = vec4(col, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -363,9 +363,9 @@ const water = new THREE.Mesh(
         float fogFactor = smoothstep(uFogNear, uFogFar, dist);
         col = mix(col, uFogColor, fogFactor);
         // Round world, no square corners: fade the rim into the horizon.
-        float rim = smoothstep(560.0, 670.0, length(vWorld.xz));
+        float rim = smoothstep(980.0, 1180.0, length(vWorld.xz));
         col = mix(col, uFogColor, rim);
-        if (length(vWorld.xz) > 680.0) discard;
+        if (length(vWorld.xz) > 1200.0) discard;
 
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
@@ -394,7 +394,7 @@ const seabedUniforms = {
   uCausticBlur: { value: 0.45 },
 };
 const seabed = new THREE.Mesh(
-  new THREE.PlaneGeometry(1400, 1400, 160, 160),
+  new THREE.PlaneGeometry(2500, 2500, 160, 160),
   new THREE.ShaderMaterial({
     // Double-sided so the sand never vanishes when the camera dips
     // below a dune crest while diving.
@@ -493,7 +493,7 @@ const seabed = new THREE.Mesh(
         col *= 0.72 + diff * 0.5;
         float dist = length(cameraPosition - vWorld);
         col = mix(col, uFogColor, smoothstep(uFogNear, uFogFar * 1.5, dist));
-        if (length(vWorld.xz) > 680.0) discard;
+        if (length(vWorld.xz) > 1200.0) discard;
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -912,7 +912,7 @@ scene.add(bubbleMesh);
 const MIN_PHI = 0.06;
 const MAX_PHI = 1.94;
 const MIN_RADIUS = 5;
-const MAX_RADIUS = 720;
+const MAX_RADIUS = 1050;
 const orbit = {
   theta: 0.35,
   phi: 1.08, // from vertical; smaller looks more downward
@@ -1168,7 +1168,7 @@ function animate() {
   const underwaterK = THREE.MathUtils.clamp((0.4 - camera.position.y) / 1.6, 0, 1);
   skyUniforms.uUnderwater.value = underwaterK;
   const fogNear = THREE.MathUtils.lerp(90, 26, underwaterK);
-  const fogFar = THREE.MathUtils.lerp(700, 190, underwaterK);
+  const fogFar = THREE.MathUtils.lerp(1150, 190, underwaterK);
   waterUniforms.uFogNear.value = fogNear;
   waterUniforms.uFogFar.value = fogFar;
   seabedUniforms.uFogNear.value = fogNear;
