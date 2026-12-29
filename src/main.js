@@ -12,7 +12,7 @@ let pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
 renderer.setPixelRatio(pixelRatio);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.08;
+renderer.toneMappingExposure = 1.12;
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xbfeaf2, 90, 320);
@@ -104,6 +104,8 @@ const sky = new THREE.Mesh(
         col += uSunColor * pow(sunAmount, 220.0) * 1.6;  // sun disc
         col += uSunColor * pow(sunAmount, 8.0) * 0.28;   // warm glow
         gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
       }
     `,
   }),
@@ -252,7 +254,7 @@ const water = new THREE.Mesh(
         vec2 screenUv = (vClip.xy / vClip.w) * 0.5 + 0.5;
         vec2 distort = n.xz * 0.028 + vec2(detail - 0.5, detail2 - 0.5) * 0.016;
         vec2 refractionUv = clamp(screenUv + distort, 0.001, 0.999);
-        vec3 refracted = pow(texture2D(tRefraction, refractionUv).rgb, vec3(0.4545));
+        vec3 refracted = texture2D(tRefraction, refractionUv).rgb;
 
         // Water absorbs light with depth: shallow stays clear and sandy,
         // deeper water turns teal. Thickness comes from the depth texture.
@@ -296,6 +298,8 @@ const water = new THREE.Mesh(
         if (length(vWorld.xz) > 300.0) discard;
 
         gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
       }
     `,
   }),
@@ -363,6 +367,8 @@ const seabed = new THREE.Mesh(
         col = mix(col, uFogColor, smoothstep(80.0, 300.0, dist));
         if (length(vWorld.xz) > 300.0) discard;
         gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
       }
     `,
   }),
