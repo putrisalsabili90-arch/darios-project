@@ -74,6 +74,7 @@ const skyUniforms = {
   uHorizon: { value: DAY.skyHorizon.clone() },
   uSunColor: { value: DAY.sun.clone() },
   uSunDir: { value: DAY.sunDir.clone() },
+  uUnderwater: { value: 0 },
 };
 
 const sky = new THREE.Mesh(
@@ -97,12 +98,17 @@ const sky = new THREE.Mesh(
       uniform vec3 uHorizon;
       uniform vec3 uSunColor;
       uniform vec3 uSunDir;
+      uniform float uUnderwater;
       void main() {
         float h = clamp(vDir.y, -0.08, 1.0);
         vec3 col = mix(uHorizon, uTop, pow(max(h, 0.0), 0.62));
         float sunAmount = max(dot(normalize(vDir), normalize(uSunDir)), 0.0);
         col += uSunColor * pow(sunAmount, 220.0) * 1.6;  // sun disc
         col += uSunColor * pow(sunAmount, 8.0) * 0.28;   // warm glow
+        // Underwater the world beyond the surface becomes deep blue.
+        vec3 under = mix(vec3(0.01, 0.16, 0.28), vec3(0.05, 0.42, 0.58), pow(max(h, 0.0), 0.7));
+        under += uSunColor * pow(sunAmount, 24.0) * 0.5;
+        col = mix(col, under, uUnderwater);
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -143,6 +149,7 @@ const waterUniforms = {
 const water = new THREE.Mesh(
   new THREE.PlaneGeometry(620, 620, 220, 220),
   new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
     uniforms: waterUniforms,
     vertexShader: /* glsl */ `
       uniform float uTime;
@@ -240,6 +247,25 @@ const water = new THREE.Mesh(
       void main() {
         vec3 viewDir = normalize(cameraPosition - vWorld);
         vec3 n = normalize(vNormal);
+
+        if (!gl_FrontFacing) {
+          float detail = noise(vWorld.xz * 0.8 + vec2(uTime * 0.4, uTime * 0.3));
+          float detail2 = noise(vWorld.xz * 2.2 - vec2(uTime * 0.55, 0.0));
+          vec3 nn = normalize(n + vec3(detail - 0.5, 0.0, detail2 - 0.5) * 0.35);
+          float fres = pow(1.0 - abs(dot(viewDir, nn)), 2.0);
+          vec3 col = mix(uShallow * 1.35, uDeep * 1.4, fres);
+          float ca = causticPattern(vWorld.xz * 0.5, uTime);
+          col += uSunColor * ca * 0.35;
+          vec3 halfDir = normalize(viewDir + normalize(uSunDir));
+          col += uSunColor * pow(max(dot(nn, halfDir), 0.0), 90.0) * 0.8;
+          float dist = length(cameraPosition - vWorld);
+          col = mix(col, uFogColor, smoothstep(uFogNear, uFogFar, dist));
+          if (length(vWorld.xz) > 300.0) discard;
+          gl_FragColor = vec4(col, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+          return;
+        }
 
         // Gentle moving detail so the surface feels alive up close.
         float detail = noise(vWorld.xz * 0.55 + vec2(uTime * 0.35, uTime * 0.22));
@@ -497,8 +523,8 @@ function spawnRipple(point, t) {
 // Free camera: full 360-degree orbit, from almost top-down to almost
 // water level, zooming from close-up to a wide view of the whole sea.
 const MIN_PHI = 0.06;
-const MAX_PHI = 1.53;
-const MIN_RADIUS = 7;
+const MAX_PHI = 1.94;
+const MIN_RADIUS = 5;
 const MAX_RADIUS = 230;
 const orbit = {
   theta: 0.35,
@@ -679,13 +705,32 @@ function animate() {
       orbit.theta += dt * 0.018;
     }
   }
+  // Zooming in lowers the focus into the water, so a close zoom plus a
+  // downward drag takes the camera under the surface to check clarity.
+  const focusK = THREE.MathUtils.clamp((34 - orbit.radius) / 26, 0, 1);
+  orbit.target.y = THREE.MathUtils.lerp(2.2, -1.1, focusK);
   const sinPhi = Math.sin(orbit.phi);
   camera.position.set(
     orbit.target.x + orbit.radius * sinPhi * Math.sin(orbit.theta),
-    orbit.target.y + orbit.radius * Math.cos(orbit.phi),
+    Math.max(orbit.target.y + orbit.radius * Math.cos(orbit.phi), -2.45),
     orbit.target.z + orbit.radius * sinPhi * Math.cos(orbit.theta),
   );
   camera.lookAt(orbit.target);
+
+  // Underwater atmosphere: blue fog closes in, sky turns deep.
+  const underwaterK = THREE.MathUtils.clamp((0.4 - camera.position.y) / 1.6, 0, 1);
+  skyUniforms.uUnderwater.value = underwaterK;
+  const fogNear = THREE.MathUtils.lerp(90, 3, underwaterK);
+  const fogFar = THREE.MathUtils.lerp(320, 58, underwaterK);
+  waterUniforms.uFogNear.value = fogNear;
+  waterUniforms.uFogFar.value = fogFar;
+  const underFog = new THREE.Color(0x045a7d);
+  const baseFog = DAY.fog.clone().lerp(SUNSET.fog, sunsetMix);
+  waterUniforms.uFogColor.value.copy(baseFog).lerp(underFog, underwaterK);
+  seabedUniforms.uFogColor.value.copy(baseFog).lerp(underFog, underwaterK);
+  scene.fog.color.copy(baseFog).lerp(underFog, underwaterK);
+  scene.fog.near = fogNear;
+  scene.fog.far = fogFar;
 
   // Clouds drift and wrap around.
   for (const cloud of clouds) {
