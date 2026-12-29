@@ -308,12 +308,12 @@ const water = new THREE.Mesh(
         // Water absorbs light with depth: shallow stays clear and sandy,
         // deeper water turns teal. Thickness comes from the depth texture.
         float seabedY = -2.2;
-        float thickness = (vWorld.y - seabedY) / max(viewDir.y, 0.08);
+        float thickness = (vWorld.y - seabedY) / max(viewDir.y, 0.38);
         float absorption = 1.0 - exp(-thickness * uAbsorption);
         vec3 waterBody = mix(refracted * mix(vec3(1.0), uShallow * 1.6, 0.52), uDeep, absorption);
         waterBody = mix(waterBody, uShallow, crest * 0.16);
 
-        vec3 col = mix(waterBody, uSky, fresnel * 0.38);
+        vec3 col = mix(waterBody, uSky, fresnel * 0.3);
 
         // Water caustics: sunlight focused by the waves, dancing over the
         // seabed and fading as the water gets deeper.
