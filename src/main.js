@@ -403,6 +403,10 @@ const seabed = new THREE.Mesh(
       uniform vec3 uSand;
       uniform vec3 uSandShadow;
       uniform vec3 uFogColor;
+      uniform float uFogNear;
+      uniform float uFogFar;
+      uniform float uCaustics;
+      uniform float uCausticBlur;
       varying vec3 vWorld;
       varying float vDune;
 
@@ -439,10 +443,6 @@ const seabed = new THREE.Mesh(
         float sharp = mix(3.2, 1.4, uCausticBlur);
         return pow(1.0 - smoothstep(0.0, width, edge), sharp);
       }
-      uniform float uFogNear;
-      uniform float uFogFar;
-      uniform float uCaustics;
-      uniform float uCausticBlur;
       float fbm(vec2 p) {
         float v = 0.0;
         float amp = 0.5;
