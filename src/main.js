@@ -558,40 +558,59 @@ makeCloud(200, 62, -20, 150);
 
 // ------------------------------------------------------------- tap ripples
 const ripples = [];
-const rippleGeo = new THREE.RingGeometry(0.86, 1, 48);
+const rippleGeo = new THREE.RingGeometry(0.965, 1, 72);
 const droplets = [];
+let rippleStrength = 1;
+let splashStrength = 1;
+
+// Soft round droplet sprite, so splashes are not square pixels.
+const dropletTexture = (() => {
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const ctx = c.getContext("2d");
+  const grad = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+  grad.addColorStop(0, "rgba(255,255,255,1)");
+  grad.addColorStop(0.55, "rgba(220,245,255,0.85)");
+  grad.addColorStop(1, "rgba(220,245,255,0)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+})();
 
 function spawnRipple(point, t) {
-  const mat = new THREE.MeshBasicMaterial({
-    color: 0xffffff,
-    transparent: true,
-    opacity: 0.85,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-  });
-  const ring = new THREE.Mesh(rippleGeo, mat);
-  ring.rotation.x = -Math.PI / 2;
-  ring.position.set(point.x, waveHeight(point.x, point.z, t) + 0.22, point.z);
-  ring.scale.setScalar(0.6);
-  scene.add(ring);
-  ripples.push({ ring, age: 0 });
+  // Three thin rings, staggered like a real expanding ripple train.
+  for (let r = 0; r < 3; r++) {
+    const mat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const ring = new THREE.Mesh(rippleGeo, mat);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(point.x, waveHeight(point.x, point.z, t) + 0.18, point.z);
+    ring.scale.setScalar(0.4);
+    scene.add(ring);
+    ripples.push({ ring, age: -r * 0.22, x: point.x, z: point.z });
+  }
 
-  const count = 26;
+  const count = Math.round(30 * splashStrength);
   const positions = new Float32Array(count * 3);
   const velocities = [];
   for (let i = 0; i < count; i++) {
     positions[i * 3] = point.x;
-    positions[i * 3 + 1] = ring.position.y;
+    positions[i * 3 + 1] = waveHeight(point.x, point.z, t) + 0.18;
     positions[i * 3 + 2] = point.z;
     const angle = Math.random() * Math.PI * 2;
-    const spread = Math.random() * 2.2;
-    velocities.push(new THREE.Vector3(Math.cos(angle) * spread, 3.4 + Math.random() * 2.6, Math.sin(angle) * spread));
+    const spread = Math.random() * 1.7 * splashStrength;
+    velocities.push(new THREE.Vector3(Math.cos(angle) * spread, (2.6 + Math.random() * 2.4) * splashStrength, Math.sin(angle) * spread));
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
   const points = new THREE.Points(
     geo,
-    new THREE.PointsMaterial({ color: 0xeafcff, size: 0.34, transparent: true, opacity: 0.95, depthWrite: false }),
+    new THREE.PointsMaterial({ color: 0xeafcff, size: 0.3, map: dropletTexture, alphaTest: 0.02, transparent: true, opacity: 0.95, depthWrite: false }),
   );
   scene.add(points);
   droplets.push({ points, velocities, age: 0 });
@@ -767,6 +786,8 @@ bindSlider("causticBlur", (v) => `${Math.round(v)}%`, (v) => {
   seabedUniforms.uCausticBlur.value = v / 100;
 });
 bindSlider("foam", times, (v) => { waterUniforms.uFoamAmount.value = v; });
+bindSlider("ripple", times, (v) => { rippleStrength = v; });
+bindSlider("splash", times, (v) => { splashStrength = v; });
 
 // ------------------------------------------------------------------- resize
 function resize() {
@@ -869,14 +890,17 @@ function animate() {
   for (let i = ripples.length - 1; i >= 0; i--) {
     const ripple = ripples[i];
     ripple.age += dt;
-    const k = ripple.age / 1.6;
+    const k = ripple.age / 2.2;
     if (k >= 1) {
       scene.remove(ripple.ring);
       ripple.ring.material.dispose();
       ripples.splice(i, 1);
-    } else {
-      ripple.ring.scale.setScalar(0.6 + k * 9);
-      ripple.ring.material.opacity = 0.85 * (1 - k);
+    } else if (k > 0) {
+      // Fast at first, slowing as the ripple spreads and loses energy.
+      const ease = 1 - Math.pow(1 - k, 2.2);
+      ripple.ring.scale.setScalar(0.4 + ease * 7.5 * rippleStrength);
+      ripple.ring.position.y = waveHeight(ripple.x, ripple.z, waterTime) + 0.18;
+      ripple.ring.material.opacity = 0.55 * Math.pow(1 - k, 1.6) * Math.min(rippleStrength, 1.4);
     }
   }
 
