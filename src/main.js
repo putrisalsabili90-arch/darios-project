@@ -683,6 +683,10 @@ function fbm2(x, y) {
 }
 
 let lakeMesh = null;
+const lakeUniforms = {
+  uTime: { value: 0 },
+  uRipple: { value: 1 },
+};
 function makeIsland({ x, z, radius, height, seed }) {
   // One large solid island like a game map: lowland plains, highland
   // hills, a lake basin, and a river channel running to the sea.
@@ -858,12 +862,54 @@ function makeIsland({ x, z, radius, height, seed }) {
 
   // Lake surface sitting in the basin.
   lakeMesh = new THREE.Mesh(
-    new THREE.CircleGeometry(46, 48),
-    new THREE.MeshStandardMaterial({
-      color: 0x1e9ec4,
-      roughness: 0.12,
+    new THREE.CircleGeometry(46, 72),
+    new THREE.ShaderMaterial({
       transparent: true,
-      opacity: 0.88,
+      uniforms: lakeUniforms,
+      vertexShader: /* glsl */ `
+        uniform float uTime;
+        uniform float uRipple;
+        varying vec2 vUv;
+        varying vec3 vWorld;
+        void main() {
+          vUv = uv;
+          vec3 pos = position;
+          pos.z += sin(pos.x * 0.55 + uTime * 1.6) * 0.05 * uRipple
+                 + sin(pos.y * 0.7 - uTime * 1.2) * 0.04 * uRipple;
+          vec4 world = modelMatrix * vec4(pos, 1.0);
+          vWorld = world.xyz;
+          gl_Position = projectionMatrix * viewMatrix * world;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uTime;
+        uniform float uRipple;
+        varying vec2 vUv;
+        varying vec3 vWorld;
+        float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float noise(vec2 p) {
+          vec2 i = floor(p); vec2 f = fract(p);
+          vec2 u = f * f * (3.0 - 2.0 * f);
+          return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x),
+                     mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
+        }
+        void main() {
+          vec2 p = vWorld.xz;
+          float n1 = noise(p * 0.35 + vec2(uTime * 0.22, 0.0));
+          float n2 = noise(p * 0.9 - vec2(0.0, uTime * 0.3));
+          float sparkle = smoothstep(0.72, 0.95, n1 * 0.6 + n2 * 0.55) * uRipple;
+          vec3 deep = vec3(0.02, 0.45, 0.62);
+          vec3 shallow = vec3(0.10, 0.66, 0.78);
+          vec3 col = mix(deep, shallow, n1 * 0.7 + n2 * 0.3);
+          col += vec3(0.9, 1.0, 1.0) * sparkle * 0.35;
+          float edge = smoothstep(0.5, 0.465, length(vUv - 0.5));
+          float foam = smoothstep(0.475, 0.5, length(vUv - 0.5) + sin(uTime * 1.4 + n2 * 7.0) * 0.006);
+          col = mix(col, vec3(1.0), foam * 0.55);
+          gl_FragColor = vec4(col, 0.9 * edge + foam * 0.1);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }
+      `,
     }),
   );
   lakeMesh.rotation.x = -Math.PI / 2;
@@ -1126,6 +1172,7 @@ let povHeight = 0;
 bindSlider("camSpeed", times, (v) => { camSpeed = v; });
 bindSlider("panSpeed", times, (v) => { panSpeed = v; });
 bindSlider("povHeight", (v) => `${Math.round(v)} m`, (v) => { povHeight = v; });
+bindSlider("lakeRipple", times, (v) => { lakeUniforms.uRipple.value = v; });
 bindSlider("lake", times, (v) => {
   if (lakeMesh) {
     lakeMesh.position.y = 0.62 * v;
@@ -1221,6 +1268,7 @@ function animate() {
   seabedUniforms.uFogNear.value = fogNear;
   seabedUniforms.uFogFar.value = fogFar;
   islandUniforms.uTime.value = waterTime;
+  lakeUniforms.uTime.value = waterTime;
   islandUniforms.uFogNear.value = fogNear;
   islandUniforms.uFogFar.value = fogFar;
   islandUniforms.uFogColor.value.copy(waterUniforms.uFogColor.value);

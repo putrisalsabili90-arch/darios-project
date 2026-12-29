@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0b6e8c" />
   <title>Dario's Project — Prototype 0.1 "Air"</title>
   <meta name="description" content="Prototype laut open world 3D bergaya Pixar untuk Dario's Project. Air dulu, daratan kemudian." />
-  <link rel="stylesheet" href="./src/style.css?v=51" />
+  <link rel="stylesheet" href="./src/style.css?v=52" />
   <script type="importmap">
     {
       "imports": {
@@ -18,11 +18,11 @@
 <body>
   <canvas id="scene" aria-label="Laut 3D interaktif"></canvas>
 
-  <button id="panelToggle" type="button" aria-expanded="false" aria-controls="panel">💧 Pengaturan Air</button>
+  <button id="panelToggle" type="button" aria-expanded="false" aria-controls="panel">⚙️ Pengaturan</button>
 
   <aside id="panel" class="hidden" aria-label="Panel pengaturan air">
     <div class="panel-head">
-      <h1>Pengaturan Air</h1>
+      <h1>⚙️ Pengaturan</h1>
       <button id="panelClose" type="button" aria-label="Tutup panel">✕</button>
     </div>
     <label>Refraction <span id="v-refraction"></span>
@@ -89,6 +89,9 @@
     <label>Tinggi POV <span id="v-povHeight"></span>
       <input id="s-povHeight" type="range" min="0" max="300" step="1" value="0" />
     </label>
+    <label>Riak danau <span id="v-lakeRipple"></span>
+      <input id="s-lakeRipple" type="range" min="0" max="2.5" step="0.05" value="1" />
+    </label>
     <p class="panel-note">Geser untuk mengubah airnya langsung. Zoom in + drag ke bawah untuk menyelam.</p>
   </aside>
 
@@ -97,6 +100,6 @@
     <p>Menuangkan lautnya…</p>
   </div>
 
-  <script type="module" src="./src/main.js?v=51"></script>
+  <script type="module" src="./src/main.js?v=52"></script>
 </body>
 </html>
