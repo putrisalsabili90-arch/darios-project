@@ -1170,10 +1170,10 @@ function buildDario() {
   const denimCanvas = document.createElement("canvas");
   denimCanvas.width = denimCanvas.height = 256;
   const dctx = denimCanvas.getContext("2d");
-  dctx.fillStyle = "#1d4db4";
+  dctx.fillStyle = "#17409e";
   dctx.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 256; i += 3) {
-    dctx.fillStyle = i % 6 === 0 ? "rgba(255,255,255,0.07)" : "rgba(0,0,60,0.10)";
+    dctx.fillStyle = i % 6 === 0 ? "rgba(255,255,255,0.04)" : "rgba(0,0,60,0.06)";
     dctx.fillRect(i, 0, 1, 256);
     dctx.fillRect(0, i, 256, 1);
   }
@@ -1212,8 +1212,8 @@ function buildDario() {
 
   // Chubby torso: red t-shirt under denim overalls with bib pocket.
   const bellyProfile = [
-    [0.02, -0.42], [0.28, -0.4], [0.39, -0.28], [0.43, -0.05],
-    [0.41, 0.18], [0.35, 0.36], [0.24, 0.46], [0.02, 0.5],
+    [0.02, -0.42], [0.26, -0.4], [0.36, -0.28], [0.4, -0.05],
+    [0.38, 0.18], [0.33, 0.36], [0.23, 0.46], [0.02, 0.5],
   ].map(([x, y]) => new THREE.Vector2(x, y));
   const belly = new THREE.Mesh(new THREE.LatheGeometry(bellyProfile, 36), denim);
   belly.position.y = 0.22;
@@ -1230,13 +1230,13 @@ function buildDario() {
   
   hips.add(bib);
   for (const sx of [-0.2, 0.2]) {
-    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.4, 0.05), mat(0x1d4db4, 0.8));
-    strap.position.set(sx, 0.7, 0.3);
+    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.34, 0.05), mat(0x17409e, 0.8));
+    strap.position.set(sx, 0.74, 0.28);
     strap.rotation.x = -0.1;
     hips.add(strap);
-    const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.03, 16), gold);
+    const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.035, 18), gold);
     btn.rotation.x = Math.PI / 2;
-    btn.position.set(sx, 0.54, 0.36);
+    btn.position.set(sx, 0.6, 0.34);
     hips.add(btn);
   }
 
@@ -1254,20 +1254,20 @@ function buildDario() {
   skull.scale.set(1.02, 0.95, 0.95);
   head.add(skull);
   addCollision(head, new THREE.SphereGeometry(0.43, 16, 12), 0, 0.02, 0, 1.02, 1.0, 0.98);
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.125, 24, 18), skin);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.14, 24, 18), skin);
   nose.position.set(0, -0.03, 0.39);
-  nose.scale.set(1, 0.9, 1.1);
+  nose.scale.set(1.15, 0.95, 0.9);
   head.add(nose);
   for (const sx of [-0.14, 0.14]) {
-    const eyeWhite = new THREE.Mesh(new THREE.SphereGeometry(0.085, 16, 12), white);
-    eyeWhite.position.set(sx, 0.1, 0.33);
+    const eyeWhite = new THREE.Mesh(new THREE.SphereGeometry(0.1, 18, 14), white);
+    eyeWhite.position.set(sx, 0.06, 0.34);
     eyeWhite.scale.set(0.85, 1.15, 0.6);
     head.add(eyeWhite);
-    const iris = new THREE.Mesh(new THREE.SphereGeometry(0.045, 14, 10), mat(0x1a6fd4, 0.25));
-    iris.position.set(sx, 0.11, 0.39);
+    const iris = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 12), mat(0x1a6fd4, 0.25));
+    iris.position.set(sx, 0.07, 0.41);
     head.add(iris);
     const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), mat(0x101418, 0.25));
-    pupil.position.set(sx, 0.11, 0.43);
+    pupil.position.set(sx, 0.07, 0.46);
     head.add(pupil);
     const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.028, 0.07, 4, 10), white);
     brow.position.set(sx, 0.22, 0.35);
@@ -1282,7 +1282,7 @@ function buildDario() {
     sideHair.scale.set(0.6, 1.1, 1);
     head.add(sideHair);
     // Handlebar mustache halves sweeping out and up.
-    const mo = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.055, 10, 18, Math.PI * 0.85), white);
+    const mo = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.08, 12, 20, Math.PI * 0.85), white);
     mo.position.set(sx * 0.85, -0.12, 0.36);
     mo.rotation.z = sx < 0 ? Math.PI * 1.05 : -Math.PI * 0.9;
     mo.scale.set(1.15, 0.75, 0.8);
@@ -1297,8 +1297,8 @@ function buildDario() {
   head.add(capTop);
   const brim = new THREE.Mesh(new THREE.SphereGeometry(0.3, 24, 12), red);
   brim.position.set(0, 0.18, 0.34);
-  brim.scale.set(1.05, 0.16, 1.15);
-  brim.rotation.x = 0.1;
+  brim.scale.set(0.95, 0.22, 1.0);
+  brim.rotation.x = 0.18;
   head.add(brim);
   const emblemCanvas = document.createElement("canvas");
   emblemCanvas.width = emblemCanvas.height = 128;
@@ -1313,7 +1313,7 @@ function buildDario() {
   ectx.textBaseline = "middle";
   ectx.fillText("D", 64, 70);
   const emblem = new THREE.Mesh(
-    new THREE.CircleGeometry(0.12, 28),
+    new THREE.CircleGeometry(0.15, 28),
     new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(emblemCanvas), transparent: true }),
   );
   emblem.position.set(0, 0.34, 0.36);
@@ -1323,8 +1323,8 @@ function buildDario() {
   // Arms: red short sleeves, skin forearms, white gloves with cuffs.
   const makeArm = (side) => {
     const shoulder = new THREE.Group();
-    shoulder.position.set(0.52 * side, 0.68, 0.06);
-    const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.145, 0.16, 8, 16), red);
+    shoulder.position.set(0.58 * side, 0.68, 0.06);
+    const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.175, 0.14, 8, 16), red);
     sleeve.position.y = -0.14;
     shoulder.add(sleeve);
     addCollision(shoulder, new THREE.CapsuleGeometry(0.17, 0.2, 4, 10), 0, -0.16, 0);
@@ -1349,18 +1349,18 @@ function buildDario() {
   const makeLeg = (side) => {
     const hip = new THREE.Group();
     hip.position.set(0.19 * side, -0.02, 0);
-    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.185, 0.24, 8, 16), denim);
+    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.21, 0.22, 8, 16), denim);
     thigh.position.y = -0.22;
     hip.add(thigh);
     addCollision(hip, new THREE.CapsuleGeometry(0.21, 0.26, 4, 10), 0, -0.22, 0);
     const knee = new THREE.Group();
     knee.position.y = -0.46;
     hip.add(knee);
-    const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.24, 6, 12), denim);
+    const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.22, 8, 14), denim);
     shin.position.y = -0.17;
     knee.add(shin);
     addCollision(knee, new THREE.CapsuleGeometry(0.17, 0.24, 4, 10), 0, -0.17, 0);
-    const boot = new THREE.Mesh(new THREE.SphereGeometry(0.16, 18, 14), brown);
+    const boot = new THREE.Mesh(new THREE.SphereGeometry(0.19, 20, 16), brown);
     boot.position.set(0, -0.42, 0.09);
     boot.scale.set(0.95, 0.6, 1.7);
     knee.add(boot);
