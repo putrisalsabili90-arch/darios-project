@@ -377,46 +377,80 @@ seabed.rotation.x = -Math.PI / 2;
 seabed.position.y = -3.8;
 underwater.add(seabed);
 // ------------------------------------------------------------------- clouds
-const cloudMaterial = new THREE.MeshStandardMaterial({
-  color: 0xffffff,
-  roughness: 1,
-  metalness: 0,
-  emissive: 0xdff2ff,
-  emissiveIntensity: 0.18,
-});
-
-const clouds = [];
-function makeCloud(x, y, z, scale) {
-  const group = new THREE.Group();
-  const puffs = 16 + Math.floor(Math.random() * 7);
-  for (let i = 0; i < puffs; i++) {
-    // Puffs cluster in an ellipsoid: big domed center, smaller edges,
-    // flatter underside like a real cumulus.
-    const t = (Math.random() * 2 - 1);
+// Soft billboard clouds: a procedurally painted puff texture with feathered
+// alpha edges, so they read as real vapor instead of solid 3D shapes.
+function makeCloudTexture(seed) {
+  let state = seed;
+  const rand = () => {
+    state = (state * 16807) % 2147483647;
+    return (state - 1) / 2147483646;
+  };
+  const puffCanvas = document.createElement("canvas");
+  puffCanvas.width = 512;
+  puffCanvas.height = 256;
+  const ctx = puffCanvas.getContext("2d");
+  for (let i = 0; i < 90; i++) {
+    const t = rand() * 2 - 1;
     const spread = Math.sqrt(Math.max(0, 1 - t * t));
-    const r = (1.6 + spread * 2.6) * (0.75 + Math.random() * 0.5);
-    const puff = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 18), cloudMaterial);
-    puff.position.set(
-      t * 7.5 + (Math.random() * 2 - 1) * 1.4,
-      spread * 2.4 * Math.random() + Math.random() * 0.7,
-      (Math.random() * 2 - 1) * 2.6 * spread,
-    );
-    puff.scale.y = 0.72;
-    group.add(puff);
+    const x = 256 + t * 185 + (rand() * 2 - 1) * 26;
+    const y = 148 - spread * 62 * rand() + (rand() * 2 - 1) * 12;
+    const r = 26 + spread * 58 * (0.6 + rand() * 0.7);
+    const shade = y > 150 ? "226,238,248" : "255,255,255";
+    const grad = ctx.createRadialGradient(x, y, 0, x, y, r);
+    grad.addColorStop(0, `rgba(${shade},${0.16 + spread * 0.2})`);
+    grad.addColorStop(0.55, `rgba(${shade},${0.08 + spread * 0.1})`);
+    grad.addColorStop(1, `rgba(${shade},0)`);
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
   }
-  group.position.set(x, y, z);
-  group.scale.setScalar(scale);
-  scene.add(group);
-  clouds.push({ group, speed: 0.35 + Math.random() * 0.5 });
+  const soft = document.createElement("canvas");
+  soft.width = 512;
+  soft.height = 256;
+  const sctx = soft.getContext("2d");
+  sctx.filter = "blur(7px)";
+  sctx.drawImage(puffCanvas, 0, 0);
+  sctx.filter = "blur(2px)";
+  sctx.globalAlpha = 0.65;
+  sctx.drawImage(puffCanvas, 0, 0);
+  const texture = new THREE.CanvasTexture(soft);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
 }
 
-makeCloud(-70, 42, -120, 2.4);
-makeCloud(55, 52, -150, 3.1);
-makeCloud(-130, 48, -40, 2.0);
-makeCloud(120, 44, -70, 2.2);
-makeCloud(10, 60, -190, 3.8);
-makeCloud(-40, 38, 90, 1.8);
-makeCloud(95, 46, 80, 2.1);
+const cloudTextures = [makeCloudTexture(12345), makeCloudTexture(98765), makeCloudTexture(55555)];
+const cloudMaterials = cloudTextures.map(
+  (texture) =>
+    new THREE.SpriteMaterial({
+      map: texture,
+      transparent: true,
+      opacity: 0.95,
+      depthWrite: false,
+      fog: false,
+    }),
+);
+
+const clouds = [];
+function makeCloud(x, y, z, width) {
+  const sprite = new THREE.Sprite(
+    cloudMaterials[Math.floor(Math.random() * cloudMaterials.length)],
+  );
+  sprite.position.set(x, y, z);
+  sprite.scale.set(width, width * 0.42, 1);
+  scene.add(sprite);
+  clouds.push({ sprite, speed: 0.35 + Math.random() * 0.5 });
+}
+
+makeCloud(-90, 46, -150, 130);
+makeCloud(70, 56, -180, 160);
+makeCloud(-160, 50, -60, 110);
+makeCloud(150, 48, -90, 120);
+makeCloud(0, 66, -230, 200);
+makeCloud(-60, 42, 120, 100);
+makeCloud(120, 52, 110, 115);
+makeCloud(-190, 58, 40, 140);
+makeCloud(200, 62, -20, 150);
 
 // ------------------------------------------------------------- tap ripples
 const ripples = [];
@@ -582,7 +616,7 @@ function applyPalette(mix) {
   sunLight.color = lerpColor(DAY.sun, SUNSET.sun);
   sunLight.intensity = THREE.MathUtils.lerp(DAY.lightIntensity, SUNSET.lightIntensity, mix);
   sunLight.position.copy(sunDir).multiplyScalar(120);
-  cloudMaterial.emissiveIntensity = THREE.MathUtils.lerp(0.18, 0.1, mix);
+  for (const m of cloudMaterials) m.color.copy(lerpColor(new THREE.Color(0xffffff), new THREE.Color(0xffc4a3)));
   seabedUniforms.uFogColor.value = lerpColor(DAY.fog, SUNSET.fog);
 }
 
@@ -644,8 +678,8 @@ function animate() {
 
   // Clouds drift and wrap around.
   for (const cloud of clouds) {
-    cloud.group.position.x += cloud.speed * dt;
-    if (cloud.group.position.x > 210) cloud.group.position.x = -210;
+    cloud.sprite.position.x += cloud.speed * dt;
+    if (cloud.sprite.position.x > 240) cloud.sprite.position.x = -240;
   }
 
   // Ripples expand and fade.
@@ -689,14 +723,14 @@ function animate() {
   // otherwise their distorted images smear across the surface as dark
   // blotches. Sky reflection comes from the fresnel term.
   water.visible = false;
-  for (const cloud of clouds) cloud.group.visible = false;
+  for (const cloud of clouds) cloud.sprite.visible = false;
   for (const ripple of ripples) ripple.ring.visible = false;
   for (const drop of droplets) drop.points.visible = false;
   renderer.setRenderTarget(refractionTarget);
   renderer.render(scene, camera);
   renderer.setRenderTarget(null);
   water.visible = true;
-  for (const cloud of clouds) cloud.group.visible = true;
+  for (const cloud of clouds) cloud.sprite.visible = true;
   for (const ripple of ripples) ripple.ring.visible = true;
   for (const drop of droplets) drop.points.visible = true;
 
