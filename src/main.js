@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 // Dario's Project — Prototype 0.1 "Air"
 // The sea is the foundation of the world. Land comes later.
@@ -1393,8 +1394,19 @@ function spawnDario() {
     if (btn) btn.textContent = "🧢 Dario Character";
     return;
   }
-  player.group = buildDario();
+  buildDario(); // rig parts for animation state; visual is the Blender model
+  player.group = new THREE.Group();
   scene.add(player.group);
+  new GLTFLoader().load("assets/models/dario.glb", (gltf) => {
+    const model = gltf.scene;
+    model.scale.setScalar(1.9);
+    model.rotation.y = Math.PI;
+    player.group.add(model);
+    player.model = model;
+  }, undefined, () => {
+    const fallback = buildDario();
+    player.group.add(fallback);
+  });
   collisionHelper = new THREE.Group();
   const groundRing = new THREE.Mesh(
     new THREE.RingGeometry(0.7, 0.85, 32),
@@ -1529,6 +1541,11 @@ function updatePlayer(dt) {
     P.hips.rotation.z = Math.sin(t) * 0.05 * Math.min(b, 1);
   }
   P.head.rotation.y = Math.sin(clockTime * 0.5) * 0.08 * (1 - Math.min(b, 1));
+  if (player.model) {
+    player.model.position.y = Math.abs(Math.cos(t)) * 0.09 * b + Math.sin(clockTime * 1.8) * 0.015;
+    player.model.rotation.x = 0.07 * b;
+    player.model.rotation.z = Math.sin(t) * 0.05 * Math.min(b, 1);
+  }
   // Secondary motion: mustache and cap lag behind body movement (spring).
   const bounce = Math.sin(t * 2) * 0.06 * b * secondaryMul
     + THREE.MathUtils.clamp(-player.velY * 0.02, -0.15, 0.2) * secondaryMul;
