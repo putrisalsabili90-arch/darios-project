@@ -957,14 +957,14 @@ function animate() {
   water.visible = false;
   for (const cloud of clouds) cloud.sprite.visible = false;
   for (const ripple of ripples) ripple.ring.visible = false;
-  for (const drop of droplets) drop.points.visible = false;
+  for (const drop of droplets) drop.mesh.visible = false;
   renderer.setRenderTarget(refractionTarget);
   renderer.render(scene, camera);
   renderer.setRenderTarget(null);
   water.visible = true;
   for (const cloud of clouds) cloud.sprite.visible = true;
   for (const ripple of ripples) ripple.ring.visible = true;
-  for (const drop of droplets) drop.points.visible = true;
+  for (const drop of droplets) drop.mesh.visible = true;
 
   renderer.render(scene, camera);
 
