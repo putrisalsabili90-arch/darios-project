@@ -151,6 +151,7 @@ const waterUniforms = {
   uWaveHeight: { value: 1 },
   uCaustics: { value: 1 },
   uFoamAmount: { value: 1 },
+  uRipples: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, -10, 0)) },
 };
 
 const water = new THREE.Mesh(
@@ -161,7 +162,9 @@ const water = new THREE.Mesh(
     vertexShader: /* glsl */ `
       uniform float uTime;
       uniform float uWaveHeight;
+      uniform vec4 uRipples[8];
       varying vec3 vWorld;
+      varying float vRipple;
       varying vec3 vNormal;
       varying float vHeight;
       varying vec4 vClip;
@@ -174,14 +177,30 @@ const water = new THREE.Mesh(
              + sin(length(p) * 0.075 - t * 0.7) * 0.08;
       }
 
+      float rippleHeight(vec2 p) {
+        float total = 0.0;
+        for (int i = 0; i < 8; i++) {
+          vec4 r = uRipples[i];
+          float age = uTime - r.z;
+          if (age < 0.0 || age > 2.6 || r.w <= 0.0) continue;
+          float d = length(p - r.xy);
+          float front = age * 4.4;
+          float envelope = exp(-abs(d - front) * 1.25) * exp(-age * 1.35);
+          total += sin((d - front) * 5.5) * envelope * 0.16 * r.w;
+        }
+        return total;
+      }
+
       void main() {
         vec3 pos = position;
         // Plane is rotated -90 degrees around X, so local XY maps to world XZ.
         vec2 p = vec2(pos.x, -pos.y);
-        float h = waveHeight(p, uTime) * uWaveHeight;
+        float rip = rippleHeight(p);
+        vRipple = rip;
+        float h = waveHeight(p, uTime) * uWaveHeight + rip;
         float e = 1.4;
-        float hx = waveHeight(p + vec2(e, 0.0), uTime) * uWaveHeight;
-        float hz = waveHeight(p + vec2(0.0, e), uTime) * uWaveHeight;
+        float hx = waveHeight(p + vec2(e, 0.0), uTime) * uWaveHeight + rippleHeight(p + vec2(e, 0.0));
+        float hz = waveHeight(p + vec2(0.0, e), uTime) * uWaveHeight + rippleHeight(p + vec2(0.0, e));
         pos.z += h;
         vHeight = h;
         vNormal = normalize(vec3(-(hx - h) / e, 1.0, -(hz - h) / e));
@@ -217,6 +236,7 @@ const water = new THREE.Mesh(
       varying float vHeight;
       varying vec4 vClip;
       varying float vViewZ;
+      varying float vRipple;
 
       float hash(vec2 p) {
         return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -337,6 +357,7 @@ const water = new THREE.Mesh(
           * smoothstep(0.45, 0.62, lace + breakup * 0.25);
         foam = max(foam, edgeFoam);
         col = mix(col, uFoam, foam * 0.88);
+        col = mix(col, uFoam, clamp(vRipple * 2.4, 0.0, 0.55));
 
         float dist = length(cameraPosition - vWorld);
         float fogFactor = smoothstep(uFogNear, uFogFar, dist);
@@ -577,43 +598,42 @@ const dropletTexture = (() => {
   return new THREE.CanvasTexture(c);
 })();
 
+let rippleSlot = 0;
 function spawnRipple(point, t) {
-  // Three thin rings, staggered like a real expanding ripple train.
-  for (let r = 0; r < 3; r++) {
-    const mat = new THREE.MeshBasicMaterial({
-      color: 0xffffff,
-      transparent: true,
-      opacity: 0,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    });
-    const ring = new THREE.Mesh(rippleGeo, mat);
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.set(point.x, waveHeight(point.x, point.z, t) + 0.18, point.z);
-    ring.scale.setScalar(0.4);
-    scene.add(ring);
-    ripples.push({ ring, age: -r * 0.22, x: point.x, z: point.z });
-  }
+  // A real wave in the water surface, not a flat ring mesh.
+  waterUniforms.uRipples.value[rippleSlot].set(point.x, point.z, waterTime, rippleStrength);
+  rippleSlot = (rippleSlot + 1) % 8;
 
-  const count = Math.round(30 * splashStrength);
-  const positions = new Float32Array(count * 3);
+  // 3D droplet spheres with gravity, stretched by their velocity.
+  const count = Math.max(0, Math.round(34 * splashStrength));
+  if (count === 0) return;
+  const mesh = new THREE.InstancedMesh(
+    new THREE.SphereGeometry(0.09, 10, 8),
+    new THREE.MeshStandardMaterial({
+      color: 0xbfeaff,
+      roughness: 0.08,
+      metalness: 0,
+      transparent: true,
+      opacity: 0.88,
+    }),
+    count,
+  );
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  const origin = new THREE.Vector3(point.x, waveHeight(point.x, point.z, t) + 0.15, point.z);
+  const positions = [];
   const velocities = [];
   for (let i = 0; i < count; i++) {
-    positions[i * 3] = point.x;
-    positions[i * 3 + 1] = waveHeight(point.x, point.z, t) + 0.18;
-    positions[i * 3 + 2] = point.z;
+    positions.push(origin.clone());
     const angle = Math.random() * Math.PI * 2;
-    const spread = Math.random() * 1.7 * splashStrength;
-    velocities.push(new THREE.Vector3(Math.cos(angle) * spread, (2.6 + Math.random() * 2.4) * splashStrength, Math.sin(angle) * spread));
+    const spread = (0.4 + Math.random() * 1.6) * splashStrength;
+    velocities.push(new THREE.Vector3(
+      Math.cos(angle) * spread,
+      (2.8 + Math.random() * 2.6) * splashStrength,
+      Math.sin(angle) * spread,
+    ));
   }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-  const points = new THREE.Points(
-    geo,
-    new THREE.PointsMaterial({ color: 0xeafcff, size: 0.3, map: dropletTexture, alphaTest: 0.02, transparent: true, opacity: 0.95, depthWrite: false }),
-  );
-  scene.add(points);
-  droplets.push({ points, velocities, age: 0 });
+  scene.add(mesh);
+  droplets.push({ mesh, positions, velocities, age: 0, originY: origin.y });
 }
 
 // ------------------------------------------------------------------ camera
@@ -904,24 +924,29 @@ function animate() {
     }
   }
 
-  // Droplets splash and fall.
+  // Droplet spheres splash, stretch, and fall back into the sea.
+  const dummy = new THREE.Object3D();
   for (let i = droplets.length - 1; i >= 0; i--) {
     const drop = droplets[i];
     drop.age += dt;
-    const pos = drop.points.geometry.attributes.position;
     for (let j = 0; j < drop.velocities.length; j++) {
       const v = drop.velocities[j];
+      const pos = drop.positions[j];
       v.y -= 9.8 * dt;
-      pos.array[j * 3] += v.x * dt;
-      pos.array[j * 3 + 1] += v.y * dt;
-      pos.array[j * 3 + 2] += v.z * dt;
+      pos.addScaledVector(v, dt);
+      const speed = v.length();
+      const alive = pos.y > drop.originY - 0.25 || v.y > 0;
+      dummy.position.copy(pos);
+      dummy.scale.set(1, alive ? 1 + speed * 0.16 : 0.0001, 1);
+      dummy.updateMatrix();
+      drop.mesh.setMatrixAt(j, dummy.matrix);
     }
-    pos.needsUpdate = true;
-    drop.points.material.opacity = Math.max(0, 0.95 - drop.age * 1.1);
-    if (drop.age > 0.95) {
-      scene.remove(drop.points);
-      drop.points.geometry.dispose();
-      drop.points.material.dispose();
+    drop.mesh.instanceMatrix.needsUpdate = true;
+    drop.mesh.material.opacity = Math.max(0, 0.88 - drop.age * 0.75);
+    if (drop.age > 1.25) {
+      scene.remove(drop.mesh);
+      drop.mesh.geometry.dispose();
+      drop.mesh.material.dispose();
       droplets.splice(i, 1);
     }
   }
