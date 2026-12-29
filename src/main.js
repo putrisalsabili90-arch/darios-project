@@ -782,7 +782,13 @@ function animate() {
   // Zooming in lowers the focus into the water, so a close zoom plus a
   // downward drag takes the camera under the surface to check clarity.
   const focusK = THREE.MathUtils.clamp((34 - orbit.radius) / 26, 0, 1);
-  const diveK = THREE.MathUtils.clamp((orbit.phi - 1.5) / 0.35, 0, 1);
+  // Zooming in close pierces the surface by itself: the camera slips
+  // underwater and aims at the seabed. Zooming back out resurfaces.
+  const zoomDiveK = THREE.MathUtils.clamp((16 - orbit.radius) / 8, 0, 1);
+  const diveK = Math.max(
+    THREE.MathUtils.clamp((orbit.phi - 1.5) / 0.35, 0, 1),
+    zoomDiveK,
+  );
   orbit.target.y = THREE.MathUtils.lerp(
     THREE.MathUtils.lerp(2.2, -1.1, focusK),
     -2.15,
@@ -794,6 +800,7 @@ function animate() {
     Math.max(orbit.target.y + orbit.radius * Math.cos(orbit.phi), -2.45),
     orbit.target.z + orbit.radius * sinPhi * Math.cos(orbit.theta),
   );
+  camera.position.y = THREE.MathUtils.lerp(camera.position.y, -1.65, zoomDiveK);
   camera.lookAt(orbit.target);
 
   // Underwater atmosphere: blue fog closes in, sky turns deep.
