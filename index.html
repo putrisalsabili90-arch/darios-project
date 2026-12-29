@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b6e8c" />
+  <title>Dario's Project — Prototype 0.1 "Air"</title>
+  <meta name="description" content="Prototype laut open world 3D bergaya Pixar untuk Dario's Project. Air dulu, daratan kemudian." />
+  <link rel="stylesheet" href="./src/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="scene" aria-label="Laut 3D interaktif"></canvas>
+
+  <header class="hud hud-top">
+    <div class="title-card">
+      <p class="eyebrow">Dario's Project · Prototype 0.1</p>
+      <h1>Air</h1>
+      <p class="subtitle">Laut dulu. Pulau kemudian.</p>
+    </div>
+    <div class="stats" aria-live="polite">
+      <span id="fps">-- FPS</span>
+      <span class="dot" aria-hidden="true"></span>
+      <span id="quality">Kualitas: Tinggi</span>
+    </div>
+  </header>
+
+  <footer class="hud hud-bottom">
+    <p class="hint">Seret untuk melihat sekeliling · Cubit untuk zoom · Ketuk air untuk membuat riak</p>
+    <button id="sunsetToggle" type="button" aria-pressed="false">🌇 Mode senja</button>
+  </footer>
+
+  <div id="loading" role="status">
+    <div class="drop" aria-hidden="true"></div>
+    <p>Menuangkan lautnya…</p>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
