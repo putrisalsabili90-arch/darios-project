@@ -1123,6 +1123,7 @@ let walkSpeedMul = 1;
 let runSpeedMul = 1;
 let jumpPowerMul = 1;
 let charSizeMul = 1;
+let camDist = 11;
 const player = {
   group: null,
   parts: {},
@@ -1148,7 +1149,7 @@ function buildDario() {
   const denimCanvas = document.createElement("canvas");
   denimCanvas.width = denimCanvas.height = 256;
   const dctx = denimCanvas.getContext("2d");
-  dctx.fillStyle = "#2456c8";
+  dctx.fillStyle = "#1d4db4";
   dctx.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 256; i += 3) {
     dctx.fillStyle = i % 6 === 0 ? "rgba(255,255,255,0.07)" : "rgba(0,0,60,0.10)";
@@ -1173,12 +1174,12 @@ function buildDario() {
   shirt.position.y = 0.58;
   shirt.scale.set(1.12, 0.82, 0.86);
   hips.add(shirt);
-  const bib = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.5, 0.1), denim);
-  bib.position.set(0, 0.42, 0.3);
+  const bib = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.44, 0.08), denim);
+  bib.position.set(0, 0.4, 0.32);
   bib.rotation.x = -0.08;
   hips.add(bib);
-  const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.24, 0.04), denim);
-  pocket.position.set(0, 0.36, 0.36);
+  const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.2, 0.03), denim);
+  pocket.position.set(0, 0.34, 0.37);
   hips.add(pocket);
   for (const sx of [-0.2, 0.2]) {
     const strap = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.42, 0.06), denim);
@@ -1219,7 +1220,7 @@ function buildDario() {
     pupil.position.set(sx, 0.13, 0.41);
     head.add(pupil);
     const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, 0.1, 4, 10), white);
-    brow.position.set(sx, 0.27, 0.32);
+    brow.position.set(sx, 0.24, 0.34);
     brow.rotation.z = Math.PI / 2 + (sx < 0 ? -0.25 : 0.25);
     head.add(brow);
     const ear = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 12), skin);
@@ -1231,22 +1232,22 @@ function buildDario() {
     sideHair.scale.set(0.6, 1.1, 1);
     head.add(sideHair);
     // Handlebar mustache halves sweeping out and up.
-    const mo = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.2, 6, 12), white);
-    mo.position.set(sx * 1.15, -0.17, 0.36);
+    const mo = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.16, 6, 12), white);
+    mo.position.set(sx * 1.05, -0.15, 0.37);
     mo.rotation.z = Math.PI / 2 + (sx < 0 ? 0.45 : -0.45);
     mo.rotation.y = sx < 0 ? -0.3 : 0.3;
     head.add(mo);
   }
   const capTop = new THREE.Mesh(
-    new THREE.SphereGeometry(0.41, 32, 18, 0, Math.PI * 2, 0, Math.PI * 0.54),
+    new THREE.SphereGeometry(0.4, 32, 18, 0, Math.PI * 2, 0, Math.PI * 0.5),
     red,
   );
-  capTop.position.y = 0.1;
+  capTop.position.y = 0.13;
   capTop.scale.set(1, 0.92, 1);
   head.add(capTop);
-  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.36, 0.045, 24), red);
-  brim.position.set(0, 0.2, 0.36);
-  brim.scale.set(1.05, 1, 1.3);
+  const brim = new THREE.Mesh(new THREE.SphereGeometry(0.3, 24, 12), red);
+  brim.position.set(0, 0.18, 0.34);
+  brim.scale.set(1.05, 0.16, 1.15);
   brim.rotation.x = 0.1;
   head.add(brim);
   const emblemCanvas = document.createElement("canvas");
@@ -1262,10 +1263,10 @@ function buildDario() {
   ectx.textBaseline = "middle";
   ectx.fillText("D", 64, 70);
   const emblem = new THREE.Mesh(
-    new THREE.CircleGeometry(0.14, 28),
+    new THREE.CircleGeometry(0.12, 28),
     new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(emblemCanvas), transparent: true }),
   );
-  emblem.position.set(0, 0.36, 0.37);
+  emblem.position.set(0, 0.34, 0.36);
   emblem.rotation.x = -0.32;
   head.add(emblem);
 
@@ -1342,7 +1343,8 @@ function spawnDario() {
   player.velY = 0;
   player.heading = Math.PI;
   orbit.target.set(player.pos.x, player.pos.y + 2, player.pos.z);
-  orbit.radius = 26;
+  orbit.radius = camDist;
+  orbit.phi = 1.22;
   povHeight = 0;
 }
 
@@ -1499,6 +1501,10 @@ bindSlider("jumpPower", times, (v) => { jumpPowerMul = v; });
 bindSlider("charSize", times, (v) => {
   charSizeMul = v;
   if (player.group) player.group.scale.setScalar(1.6 * v);
+});
+bindSlider("camDist", (v) => `${Math.round(v)} m`, (v) => {
+  camDist = v;
+  if (player.group) orbit.radius = v;
 });
 document.getElementById("spawnDario").addEventListener("click", spawnDario);
 bindSlider("lake", times, (v) => {
