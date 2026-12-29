@@ -640,6 +640,36 @@ function spawnRipple(point, t) {
   droplets.push({ mesh, positions, velocities, age: 0, originY: origin.y });
 }
 
+// ------------------------------------------------------------- bubbles
+// Rising bubble particles that fill the underwater view.
+let bubbleAmount = 1;
+const BUBBLE_COUNT = 240;
+const bubbleMesh = new THREE.InstancedMesh(
+  new THREE.SphereGeometry(0.07, 10, 8),
+  new THREE.MeshStandardMaterial({
+    color: 0xdff4ff,
+    emissive: 0x8fc8e0,
+    emissiveIntensity: 0.25,
+    roughness: 0.05,
+    transparent: true,
+    opacity: 0,
+  }),
+  BUBBLE_COUNT,
+);
+bubbleMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+const bubbleData = [];
+for (let i = 0; i < BUBBLE_COUNT; i++) {
+  bubbleData.push({
+    x: (Math.random() - 0.5) * 90,
+    y: -2.1 + Math.random() * 2.1,
+    z: -4 + (Math.random() - 0.5) * 90,
+    speed: 0.35 + Math.random() * 0.8,
+    wobble: Math.random() * Math.PI * 2,
+    size: 0.5 + Math.random() * 1.5,
+  });
+}
+scene.add(bubbleMesh);
+
 // ------------------------------------------------------------------ camera
 // Free camera: full 360-degree orbit, from almost top-down to almost
 // water level, zooming from close-up to a wide view of the whole sea.
@@ -812,6 +842,7 @@ bindSlider("causticBlur", (v) => `${Math.round(v)}%`, (v) => {
 bindSlider("foam", times, (v) => { waterUniforms.uFoamAmount.value = v; });
 bindSlider("ripple", times, (v) => { rippleStrength = v; });
 bindSlider("splash", times, (v) => { splashStrength = v; });
+bindSlider("bubbles", times, (v) => { bubbleAmount = v; });
 
 // ------------------------------------------------------------------- resize
 function resize() {
@@ -956,6 +987,31 @@ function animate() {
     }
   }
 
+  // Bubbles rise, wobble, and recycle at the seabed.
+  {
+    const dummy = new THREE.Object3D();
+    const active = Math.round(BUBBLE_COUNT * Math.min(bubbleAmount, 1));
+    for (let i = 0; i < BUBBLE_COUNT; i++) {
+      const b = bubbleData[i];
+      b.y += b.speed * dt * (0.6 + bubbleAmount * 0.4);
+      if (b.y > -0.08) {
+        b.y = -2.15;
+        b.x = camera.position.x + (Math.random() - 0.5) * 70;
+        b.z = camera.position.z + (Math.random() - 0.5) * 70;
+      }
+      const wob = Math.sin(clockTime * 2.4 + b.wobble) * 0.14;
+      dummy.position.set(b.x + wob, b.y, b.z + Math.cos(clockTime * 1.9 + b.wobble) * 0.1);
+      const grow = 0.75 + (b.y + 2.15) * 0.18;
+      const sc = i < active ? b.size * grow : 0.0001;
+      dummy.scale.set(sc, sc * 1.08, sc);
+      dummy.updateMatrix();
+      bubbleMesh.setMatrixAt(i, dummy.matrix);
+    }
+    bubbleMesh.instanceMatrix.needsUpdate = true;
+    bubbleMesh.material.opacity = 0.5 * underwaterK * Math.min(bubbleAmount, 1.6);
+    bubbleMesh.visible = underwaterK > 0.03 && bubbleAmount > 0;
+  }
+
   // Refraction pass: only what is under the water. Clouds stay out,
   // otherwise their distorted images smear across the surface as dark
   // blotches. Sky reflection comes from the fresnel term.
@@ -963,6 +1019,7 @@ function animate() {
   for (const cloud of clouds) cloud.sprite.visible = false;
   for (const ripple of ripples) ripple.ring.visible = false;
   for (const drop of droplets) drop.mesh.visible = false;
+  bubbleMesh.visible = false;
   renderer.setRenderTarget(refractionTarget);
   renderer.render(scene, camera);
   renderer.setRenderTarget(null);
