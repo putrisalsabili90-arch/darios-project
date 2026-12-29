@@ -1202,10 +1202,6 @@ function buildDario() {
   bib.scale.set(0.62, 0.62, 0.82);
   
   hips.add(bib);
-  const pocket = new THREE.Mesh(new THREE.SphereGeometry(0.45, 24, 16), denim);
-  pocket.position.set(0, 0.3, 0.1);
-  pocket.scale.set(0.36, 0.3, 0.8);
-  hips.add(pocket);
   for (const sx of [-0.2, 0.2]) {
     const strap = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.4, 0.05), mat(0x1d4db4, 0.8));
     strap.position.set(sx, 0.7, 0.3);
@@ -1299,7 +1295,7 @@ function buildDario() {
   // Arms: red short sleeves, skin forearms, white gloves with cuffs.
   const makeArm = (side) => {
     const shoulder = new THREE.Group();
-    shoulder.position.set(0.44 * side, 0.7, 0);
+    shoulder.position.set(0.56 * side, 0.68, 0);
     const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.145, 0.16, 8, 16), red);
     sleeve.position.y = -0.14;
     shoulder.add(sleeve);
@@ -1462,8 +1458,8 @@ function updatePlayer(dt) {
     P.legR.knee.rotation.x = Math.max(0, Math.cos(t)) * 0.95 * Math.min(b, 1.6);
     P.armL.shoulder.rotation.x = swing2 * 0.85;
     P.armR.shoulder.rotation.x = swing * 0.85;
-    P.armL.shoulder.rotation.z = 0.14 + Math.sin(clockTime * 1.6) * 0.03;
-    P.armR.shoulder.rotation.z = -0.14 - Math.sin(clockTime * 1.6) * 0.03;
+    P.armL.shoulder.rotation.z = 0.34 + Math.sin(clockTime * 1.6) * 0.03;
+    P.armR.shoulder.rotation.z = -0.34 - Math.sin(clockTime * 1.6) * 0.03;
     P.armL.elbow.rotation.x = -0.35 - Math.max(0, swing) * 0.4;
     P.armR.elbow.rotation.x = -0.35 - Math.max(0, swing2) * 0.4;
     // Bob and lean: more with speed; idle is gentle breathing.
