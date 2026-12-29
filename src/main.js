@@ -5,7 +5,6 @@ import * as THREE from "three";
 
 const canvas = document.getElementById("scene");
 const loading = document.getElementById("loading");
-const sunsetButton = document.getElementById("sunsetToggle");
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
 let pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
@@ -144,6 +143,11 @@ const waterUniforms = {
   tDepth: { value: refractionTarget.depthTexture },
   uNear: { value: camera.near },
   uFar: { value: camera.far },
+  uRefraction: { value: 1.35 },
+  uAbsorption: { value: 0.066 },
+  uWaveHeight: { value: 1 },
+  uCaustics: { value: 1 },
+  uFoamAmount: { value: 1 },
 };
 
 const water = new THREE.Mesh(
@@ -153,6 +157,7 @@ const water = new THREE.Mesh(
     uniforms: waterUniforms,
     vertexShader: /* glsl */ `
       uniform float uTime;
+      uniform float uWaveHeight;
       varying vec3 vWorld;
       varying vec3 vNormal;
       varying float vHeight;
@@ -170,10 +175,10 @@ const water = new THREE.Mesh(
         vec3 pos = position;
         // Plane is rotated -90 degrees around X, so local XY maps to world XZ.
         vec2 p = vec2(pos.x, -pos.y);
-        float h = waveHeight(p, uTime);
+        float h = waveHeight(p, uTime) * uWaveHeight;
         float e = 1.4;
-        float hx = waveHeight(p + vec2(e, 0.0), uTime);
-        float hz = waveHeight(p + vec2(0.0, e), uTime);
+        float hx = waveHeight(p + vec2(e, 0.0), uTime) * uWaveHeight;
+        float hz = waveHeight(p + vec2(0.0, e), uTime) * uWaveHeight;
         pos.z += h;
         vHeight = h;
         vNormal = normalize(vec3(-(hx - h) / e, 1.0, -(hz - h) / e));
@@ -200,6 +205,10 @@ const water = new THREE.Mesh(
       uniform sampler2D tDepth;
       uniform float uNear;
       uniform float uFar;
+      uniform float uRefraction;
+      uniform float uAbsorption;
+      uniform float uCaustics;
+      uniform float uFoamAmount;
       varying vec3 vWorld;
       varying vec3 vNormal;
       varying float vHeight;
@@ -278,7 +287,7 @@ const water = new THREE.Mesh(
         // Refraction: sample the scene behind the surface, bent by the
         // wave normal, so the seabed wobbles and stays visible (bening).
         vec2 screenUv = (vClip.xy / vClip.w) * 0.5 + 0.5;
-        vec2 distort = n.xz * 0.028 + vec2(detail - 0.5, detail2 - 0.5) * 0.016;
+        vec2 distort = (n.xz * 0.05 + vec2(detail - 0.5, detail2 - 0.5) * 0.028) * uRefraction;
         vec2 refractionUv = clamp(screenUv + distort, 0.001, 0.999);
         vec3 refracted = texture2D(tRefraction, refractionUv).rgb;
 
@@ -286,7 +295,7 @@ const water = new THREE.Mesh(
         // deeper water turns teal. Thickness comes from the depth texture.
         float seabedY = -3.8;
         float thickness = (vWorld.y - seabedY) / max(viewDir.y, 0.08);
-        float absorption = 1.0 - exp(-thickness * 0.09);
+        float absorption = 1.0 - exp(-thickness * uAbsorption);
         vec3 waterBody = mix(refracted * mix(vec3(1.0), uShallow * 1.6, 0.52), uDeep, absorption);
         waterBody = mix(waterBody, uShallow, crest * 0.16);
 
@@ -296,7 +305,7 @@ const water = new THREE.Mesh(
         // seabed and fading as the water gets deeper.
         float caustics = causticPattern(vWorld.xz * 0.32, uTime);
         float caustics2 = causticPattern(vWorld.xz * 0.7 + 7.3, uTime * 1.25);
-        col += uSunColor * (caustics * 0.07 + caustics2 * 0.03) * (1.0 - absorption);
+        col += uSunColor * (caustics * 0.07 + caustics2 * 0.03) * (1.0 - absorption) * uCaustics;
 
         // Sun sparkle.
         vec3 halfDir = normalize(viewDir + normalize(uSunDir));
@@ -309,7 +318,7 @@ const water = new THREE.Mesh(
         // sharp threshold, so edges stay defined instead of blurry.
         float lace = fbm(vWorld.xz * 1.35 + vec2(uTime * 0.22, uTime * 0.16));
         float breakup = smoothstep(0.32, 0.72, noise(vWorld.xz * 6.5 - uTime * 0.6));
-        float foam = smoothstep(0.6, 0.68, lace * 0.68 + vHeight * 0.42) * breakup;
+        float foam = smoothstep(0.68 - 0.08 * uFoamAmount, 0.76 - 0.08 * uFoamAmount, lace * 0.68 + vHeight * 0.42) * breakup;
         float edgeFoam = smoothstep(1.1, 0.12, thickness)
           * smoothstep(0.45, 0.62, lace + breakup * 0.25);
         foam = max(foam, edgeFoam);
@@ -344,6 +353,7 @@ const seabedUniforms = {
   uSand: { value: new THREE.Color(0xe6c07a) },
   uSandShadow: { value: new THREE.Color(0xd9ad63) },
   uFogColor: { value: DAY.fog.clone() },
+  uCaustics: { value: 1 },
 };
 const seabed = new THREE.Mesh(
   new THREE.PlaneGeometry(620, 620, 1, 1),
@@ -384,11 +394,12 @@ const seabed = new THREE.Mesh(
         c += sin((p.x + p.y) * 1.2 + t * 0.7);
         return pow(clamp(c / 3.0 * 0.5 + 0.5, 0.0, 1.0), 4.0);
       }
+      uniform float uCaustics;
       void main() {
         float patch = noise(vWorld.xz * 0.045);
         vec3 col = mix(uSandShadow, uSand, patch);
         float ca = caustic(vWorld.xz * 0.32, uTime);
-        col += vec3(1.0, 0.98, 0.9) * ca * 0.25;
+        col += vec3(1.0, 0.98, 0.9) * ca * 0.25 * uCaustics;
         float dist = length(cameraPosition - vWorld);
         col = mix(col, uFogColor, smoothstep(80.0, 300.0, dist));
         if (length(vWorld.xz) > 300.0) discard;
@@ -625,14 +636,6 @@ function tapWater(clientX, clientY) {
   spawnRipple(point, clockTime);
 }
 
-// ------------------------------------------------------------------ sunset
-sunsetButton.addEventListener("click", () => {
-  sunsetTarget = sunsetTarget === 0 ? 1 : 0;
-  sunsetButton.setAttribute("aria-pressed", String(sunsetTarget === 1));
-  sunsetButton.textContent = sunsetTarget === 1 ? "☀️" : "🌇";
-  sunsetButton.setAttribute("aria-label", sunsetTarget === 1 ? "Mode siang" : "Mode senja");
-});
-
 function applyPalette(mix) {
   const lerpColor = (a, b) => a.clone().lerp(b, mix);
   waterUniforms.uDeep.value = lerpColor(DAY.deep, SUNSET.deep);
@@ -657,6 +660,43 @@ function applyPalette(mix) {
   seabedUniforms.uFogColor.value = lerpColor(DAY.fog, SUNSET.fog);
 }
 
+
+// ---------------------------------------------------------- settings panel
+const panel = document.getElementById("panel");
+const panelToggle = document.getElementById("panelToggle");
+function setPanel(open) {
+  panel.classList.toggle("hidden", !open);
+  panelToggle.setAttribute("aria-expanded", String(open));
+}
+panelToggle.addEventListener("click", () =>
+  setPanel(panel.classList.contains("hidden")),
+);
+document.getElementById("panelClose").addEventListener("click", () => setPanel(false));
+
+function bindSlider(id, format, apply) {
+  const input = document.getElementById(`s-${id}`);
+  const label = document.getElementById(`v-${id}`);
+  const update = () => {
+    const value = parseFloat(input.value);
+    label.textContent = format(value);
+    apply(value);
+  };
+  input.addEventListener("input", update);
+  update();
+}
+const times = (v) => `${v.toFixed(2)}×`;
+bindSlider("refraction", times, (v) => { waterUniforms.uRefraction.value = v; });
+bindSlider("clarity", (v) => `${Math.round(v)}%`, (v) => {
+  waterUniforms.uAbsorption.value = 0.16 * (1 - v / 100) + 0.008;
+});
+bindSlider("waveHeight", times, (v) => { waterUniforms.uWaveHeight.value = v; });
+bindSlider("waveSpeed", times, (v) => { waveSpeed = v; });
+bindSlider("caustics", times, (v) => {
+  waterUniforms.uCaustics.value = v;
+  seabedUniforms.uCaustics.value = v;
+});
+bindSlider("foam", times, (v) => { waterUniforms.uFoamAmount.value = v; });
+
 // ------------------------------------------------------------------- resize
 function resize() {
   const w = window.innerWidth;
@@ -676,6 +716,8 @@ resize();
 // --------------------------------------------------------------------- loop
 const clock = new THREE.Clock();
 let clockTime = 0;
+let waterTime = 0;
+let waveSpeed = 1;
 let frames = 0;
 let fpsTimer = 0;
 let firstFrame = true;
@@ -686,8 +728,9 @@ function animate() {
   clockTime += dt;
   const t = clockTime;
 
-  waterUniforms.uTime.value = t;
-  seabedUniforms.uTime.value = t;
+  waterTime += dt * waveSpeed;
+  waterUniforms.uTime.value = waterTime;
+  seabedUniforms.uTime.value = waterTime;
 
   // Palette transition.
   if (Math.abs(sunsetMix - sunsetTarget) > 0.001) {
