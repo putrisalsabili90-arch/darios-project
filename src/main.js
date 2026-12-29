@@ -698,7 +698,7 @@ function makeIsland({ x, z, radius, height, seed }) {
   };
   // River path from the lake to the south-west coast.
   const riverPath = [
-    [-6, -38], [-14, -22], [-10, -6], [-22, 10], [-34, 26], [-52, 40], [-74, 52],
+    [-9, -56], [-20, -32], [-15, -9], [-32, 15], [-50, 38], [-76, 58], [-108, 76],
   ];
   const riverDist = (lx, lz) => {
     let best = 1e9;
@@ -727,17 +727,17 @@ function makeIsland({ x, z, radius, height, seed }) {
     // Lowland plain base with gentle undulation.
     let h = 0.16 + 0.1 * fbm2(lx * 0.03 + seed, lz * 0.03);
     // Highlands: several hill masses.
-    h += 0.85 * gauss(lx, lz, -52, -42, 34);
-    h += 0.7 * gauss(lx, lz, 48, -30, 30);
-    h += 0.95 * gauss(lx, lz, 30, 42, 36);
-    h += 0.55 * gauss(lx, lz, -40, 48, 26);
+    h += 0.85 * gauss(lx, lz, -76, -62, 50);
+    h += 0.7 * gauss(lx, lz, 70, -44, 44);
+    h += 0.95 * gauss(lx, lz, 44, 62, 52);
+    h += 0.55 * gauss(lx, lz, -58, 70, 38);
     h += 0.4 * Math.pow(fbm2(lx * 0.025 + seed * 5, lz * 0.025), 2);
     h *= shore;
     // Lake basin carved into the north-center.
-    h -= 0.34 * gauss(lx, lz, -6, -42, 17) * shore;
+    h -= 0.34 * gauss(lx, lz, -9, -62, 25) * shore;
     // River channel carved from lake to coast.
     const rd = riverDist(lx, lz);
-    h -= 0.16 * Math.exp(-(rd * rd) / 18) * shore;
+    h -= 0.16 * Math.exp(-(rd * rd) / 34) * shore;
     return Math.max(0, h);
   };
 
@@ -858,7 +858,7 @@ function makeIsland({ x, z, radius, height, seed }) {
 
   // Lake surface sitting in the basin.
   lakeMesh = new THREE.Mesh(
-    new THREE.CircleGeometry(15.5, 48),
+    new THREE.CircleGeometry(23, 48),
     new THREE.MeshStandardMaterial({
       color: 0x1e9ec4,
       roughness: 0.12,
@@ -867,13 +867,13 @@ function makeIsland({ x, z, radius, height, seed }) {
     }),
   );
   lakeMesh.rotation.x = -Math.PI / 2;
-  lakeMesh.position.set(x - 6, 0.62, z - 42);
+  lakeMesh.position.set(x - 9, 0.62, z - 62);
   scene.add(lakeMesh);
   return mesh;
 }
 
 const islands = [
-  makeIsland({ x: 0, z: -55, radius: 105, height: 11, seed: 1.7 }),
+  makeIsland({ x: 0, z: -85, radius: 155, height: 12, seed: 1.7 }),
 ];
 
 // ------------------------------------------------------------- bubbles
@@ -912,7 +912,7 @@ scene.add(bubbleMesh);
 const MIN_PHI = 0.06;
 const MAX_PHI = 1.94;
 const MIN_RADIUS = 5;
-const MAX_RADIUS = 230;
+const MAX_RADIUS = 360;
 const orbit = {
   theta: 0.35,
   phi: 1.08, // from vertical; smaller looks more downward
