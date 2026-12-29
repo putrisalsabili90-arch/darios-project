@@ -367,6 +367,8 @@ const seabedUniforms = {
   uSand: { value: new THREE.Color(0xbfe3cf) },
   uSandShadow: { value: new THREE.Color(0x7fc4b8) },
   uFogColor: { value: DAY.fog.clone() },
+  uFogNear: { value: 90 },
+  uFogFar: { value: 320 },
   uCaustics: { value: 1 },
 };
 const seabed = new THREE.Mesh(
@@ -419,6 +421,8 @@ const seabed = new THREE.Mesh(
         float edge = f2 - f1;
         return pow(1.0 - smoothstep(0.0, 0.18, edge), 3.0);
       }
+      uniform float uFogNear;
+      uniform float uFogFar;
       uniform float uCaustics;
       void main() {
         float patch = noise(vWorld.xz * 0.045);
@@ -428,7 +432,7 @@ const seabed = new THREE.Mesh(
         float ca = caustic(vWorld.xz * 1.35, uTime);
         col += vec3(0.85, 1.0, 1.0) * ca * 0.42 * uCaustics;
         float dist = length(cameraPosition - vWorld);
-        col = mix(col, uFogColor, smoothstep(80.0, 300.0, dist));
+        col = mix(col, uFogColor, smoothstep(uFogNear, uFogFar, dist));
         if (length(vWorld.xz) > 300.0) discard;
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
@@ -778,7 +782,12 @@ function animate() {
   // Zooming in lowers the focus into the water, so a close zoom plus a
   // downward drag takes the camera under the surface to check clarity.
   const focusK = THREE.MathUtils.clamp((34 - orbit.radius) / 26, 0, 1);
-  orbit.target.y = THREE.MathUtils.lerp(2.2, -1.1, focusK);
+  const diveK = THREE.MathUtils.clamp((orbit.phi - 1.5) / 0.35, 0, 1);
+  orbit.target.y = THREE.MathUtils.lerp(
+    THREE.MathUtils.lerp(2.2, -1.1, focusK),
+    -2.15,
+    diveK,
+  );
   const sinPhi = Math.sin(orbit.phi);
   camera.position.set(
     orbit.target.x + orbit.radius * sinPhi * Math.sin(orbit.theta),
@@ -794,6 +803,8 @@ function animate() {
   const fogFar = THREE.MathUtils.lerp(320, 110, underwaterK);
   waterUniforms.uFogNear.value = fogNear;
   waterUniforms.uFogFar.value = fogFar;
+  seabedUniforms.uFogNear.value = fogNear;
+  seabedUniforms.uFogFar.value = fogFar;
   const underFog = new THREE.Color(0x046a9e);
   const baseFog = DAY.fog.clone().lerp(SUNSET.fog, sunsetMix);
   waterUniforms.uFogColor.value.copy(baseFog).lerp(underFog, underwaterK);
