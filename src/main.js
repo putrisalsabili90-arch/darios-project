@@ -1128,6 +1128,8 @@ let showCollision = false;
 let collisionHelper = null;
 let collisionMeshes = [];
 let secondaryMul = 1;
+let blobShadow = null;
+let shadowOpacity = 0.55;
 const player = {
   group: null,
   parts: {},
@@ -1361,6 +1363,7 @@ function spawnDario() {
     scene.remove(player.group);
     player.group = null;
     if (collisionHelper) { scene.remove(collisionHelper); collisionHelper = null; }
+    if (blobShadow) { scene.remove(blobShadow); blobShadow = null; }
     if (btn) btn.textContent = "🧢 Dario Character";
     return;
   }
@@ -1376,6 +1379,20 @@ function spawnDario() {
   collisionHelper.add(groundRing);
   collisionHelper.visible = showCollision;
   scene.add(collisionHelper);
+  const shadowCanvas = document.createElement("canvas");
+  shadowCanvas.width = shadowCanvas.height = 128;
+  const sctx = shadowCanvas.getContext("2d");
+  const grad = sctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+  grad.addColorStop(0, "rgba(10,30,20,0.85)");
+  grad.addColorStop(1, "rgba(10,30,20,0)");
+  sctx.fillStyle = grad;
+  sctx.fillRect(0, 0, 128, 128);
+  blobShadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.6, 2.6),
+    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(shadowCanvas), transparent: true, opacity: shadowOpacity, depthWrite: false }),
+  );
+  blobShadow.rotation.x = -Math.PI / 2;
+  scene.add(blobShadow);
   if (btn) btn.textContent = "🚫 Unspawn Dario";
   // Spawn on the south lowland of the island.
   player.pos.set(6, 0, -30);
@@ -1427,6 +1444,14 @@ function updatePlayer(dt) {
   player.group.position.set(player.pos.x, player.pos.y + 0.13 * charSizeMul, player.pos.z);
   player.group.rotation.y = player.heading;
   if (collisionHelper) collisionHelper.position.copy(player.pos);
+  if (blobShadow) {
+    const groundY = Math.max(terrainHeightAt(player.pos.x, player.pos.z), -0.3);
+    blobShadow.position.set(player.pos.x, groundY + 0.04, player.pos.z);
+    const airH = Math.max(0, player.pos.y - groundY);
+    const shrink = Math.max(0.45, 1 - airH * 0.06);
+    blobShadow.scale.setScalar(shrink * charSizeMul);
+    blobShadow.material.opacity = shadowOpacity * shrink;
+  }
 
   // Animation: idle / walk / run / jump, blended by speed.
   const targetBlend = moving ? (running ? 2 : 1) : 0;
@@ -1564,6 +1589,7 @@ bindSlider("camDist", (v) => `${Math.round(v)} m`, (v) => {
 });
 document.getElementById("spawnDario").addEventListener("click", spawnDario);
 bindSlider("secondary", times, (v) => { secondaryMul = v; });
+bindSlider("shadow", (v) => `${Math.round(v)}%`, (v) => { shadowOpacity = v / 100; });
 document.getElementById("s-showCollision").addEventListener("change", (e) => {
   showCollision = e.target.checked;
   if (collisionHelper) collisionHelper.visible = showCollision;
