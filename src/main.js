@@ -375,6 +375,9 @@ const seabedUniforms = {
 const seabed = new THREE.Mesh(
   new THREE.PlaneGeometry(620, 620, 160, 160),
   new THREE.ShaderMaterial({
+    // Double-sided so the sand never vanishes when the camera dips
+    // below a dune crest while diving.
+    side: THREE.DoubleSide,
     uniforms: seabedUniforms,
     vertexShader: /* glsl */ `
       varying vec3 vWorld;
