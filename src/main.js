@@ -19,6 +19,15 @@ scene.fog = new THREE.Fog(0xbfeaf2, 90, 320);
 
 const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 800);
 
+// The scene behind the water is rendered into this target each frame so the
+// water shader can refract it, which is what makes the sea look clear.
+const refractionTarget = new THREE.WebGLRenderTarget(2, 2, {
+  minFilter: THREE.LinearFilter,
+  magFilter: THREE.LinearFilter,
+});
+refractionTarget.depthTexture = new THREE.DepthTexture(2, 2);
+refractionTarget.depthTexture.type = THREE.UnsignedInt248Type;
+
 // ---------------------------------------------------------------- palettes
 const DAY = {
   deep: new THREE.Color(0x076b8f),
@@ -123,6 +132,10 @@ const waterUniforms = {
   uFogColor: { value: DAY.fog.clone() },
   uFogNear: { value: 90 },
   uFogFar: { value: 320 },
+  tRefraction: { value: refractionTarget.texture },
+  tDepth: { value: refractionTarget.depthTexture },
+  uNear: { value: camera.near },
+  uFar: { value: camera.far },
 };
 
 const water = new THREE.Mesh(
@@ -134,6 +147,8 @@ const water = new THREE.Mesh(
       varying vec3 vWorld;
       varying vec3 vNormal;
       varying float vHeight;
+      varying vec4 vClip;
+      varying float vViewZ;
 
       float waveHeight(vec2 p, float t) {
         return sin(p.x * 0.11 + t * 1.15) * 0.22
@@ -155,7 +170,10 @@ const water = new THREE.Mesh(
         vNormal = normalize(vec3(-(hx - h) / e, 1.0, -(hz - h) / e));
         vec4 world = modelMatrix * vec4(pos, 1.0);
         vWorld = world.xyz;
-        gl_Position = projectionMatrix * viewMatrix * world;
+        vec4 mvPosition = viewMatrix * world;
+        vViewZ = mvPosition.z;
+        gl_Position = projectionMatrix * mvPosition;
+        vClip = gl_Position;
       }
     `,
     fragmentShader: /* glsl */ `
@@ -169,9 +187,15 @@ const water = new THREE.Mesh(
       uniform vec3 uFogColor;
       uniform float uFogNear;
       uniform float uFogFar;
+      uniform sampler2D tRefraction;
+      uniform sampler2D tDepth;
+      uniform float uNear;
+      uniform float uFar;
       varying vec3 vWorld;
       varying vec3 vNormal;
       varying float vHeight;
+      varying vec4 vClip;
+      varying float vViewZ;
 
       float hash(vec2 p) {
         return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -188,6 +212,10 @@ const water = new THREE.Mesh(
         );
       }
 
+      float viewZFromDepth(float depth) {
+        return (uNear * uFar) / ((uFar - uNear) * depth - uFar);
+      }
+
       void main() {
         vec3 viewDir = normalize(cameraPosition - vWorld);
         vec3 n = normalize(vNormal);
@@ -200,8 +228,23 @@ const water = new THREE.Mesh(
         float fresnel = pow(1.0 - max(dot(viewDir, n), 0.0), 3.0);
         float crest = smoothstep(-0.35, 0.62, vHeight);
 
-        vec3 col = mix(uDeep, uShallow, crest * 0.75 + detail * 0.18);
-        col = mix(col, uSky, fresnel * 0.55);
+        // Refraction: sample the scene behind the surface, bent by the
+        // wave normal, so the seabed wobbles and stays visible (bening).
+        vec2 screenUv = (vClip.xy / vClip.w) * 0.5 + 0.5;
+        vec2 distort = n.xz * 0.055 + vec2(detail - 0.5, detail2 - 0.5) * 0.035;
+        vec2 refractionUv = clamp(screenUv + distort, 0.001, 0.999);
+        vec3 refracted = texture2D(tRefraction, refractionUv).rgb;
+
+        // Water absorbs light with depth: shallow stays clear and sandy,
+        // deeper water turns teal. Thickness comes from the depth texture.
+        float sceneDepth = texture2D(tDepth, refractionUv).x;
+        float sceneViewZ = viewZFromDepth(sceneDepth);
+        float thickness = max(vViewZ - sceneViewZ, 0.0);
+        float absorption = 1.0 - exp(-thickness * 0.055);
+        vec3 waterBody = mix(refracted * mix(vec3(1.0), uShallow * 1.6, 0.35), uDeep, absorption);
+        waterBody = mix(waterBody, uShallow, crest * 0.16);
+
+        vec3 col = mix(waterBody, uSky, fresnel * 0.5);
 
         // Sun sparkle.
         vec3 halfDir = normalize(viewDir + normalize(uSunDir));
@@ -213,6 +256,8 @@ const water = new THREE.Mesh(
         // Soft foam on the highest crests, broken up by noise.
         float foamNoise = noise(vWorld.xz * 0.9 + vec2(0.0, uTime * 0.28));
         float foam = smoothstep(0.52, 0.78, vHeight + (foamNoise - 0.5) * 0.34);
+        float edgeFoam = smoothstep(1.1, 0.12, thickness) * (0.55 + foamNoise * 0.45);
+        foam = max(foam, edgeFoam);
         col = mix(col, uFoam, foam * 0.75);
 
         float dist = length(cameraPosition - vWorld);
@@ -226,6 +271,134 @@ const water = new THREE.Mesh(
 );
 water.rotation.x = -Math.PI / 2;
 scene.add(water);
+
+// ------------------------------------------------------------- underwater
+// What the refraction reveals: a sandy seabed with moving caustic light,
+// rocks, coral, seaweed, and a small school of fish.
+const underwater = new THREE.Group();
+scene.add(underwater);
+
+const seabedUniforms = {
+  uTime: { value: 0 },
+  uSand: { value: new THREE.Color(0xf2ddae) },
+  uSandShadow: { value: new THREE.Color(0xd9bd85) },
+  uFogColor: { value: DAY.fog.clone() },
+};
+const seabed = new THREE.Mesh(
+  new THREE.PlaneGeometry(520, 520, 1, 1),
+  new THREE.ShaderMaterial({
+    uniforms: seabedUniforms,
+    vertexShader: /* glsl */ `
+      varying vec3 vWorld;
+      void main() {
+        vec4 world = modelMatrix * vec4(position, 1.0);
+        vWorld = world.xyz;
+        gl_Position = projectionMatrix * viewMatrix * world;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform vec3 uSand;
+      uniform vec3 uSandShadow;
+      uniform vec3 uFogColor;
+      varying vec3 vWorld;
+
+      float hash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+      }
+      float noise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+          mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+          u.y
+        );
+      }
+      float caustic(vec2 p, float t) {
+        float c = 0.0;
+        c += sin(p.x * 1.6 + t * 1.3 + sin(p.y * 1.3 - t)) ;
+        c += sin(p.y * 1.9 - t * 1.1 + sin(p.x * 1.1 + t * 0.8));
+        c += sin((p.x + p.y) * 1.2 + t * 0.7);
+        return pow(clamp(c / 3.0 * 0.5 + 0.5, 0.0, 1.0), 3.0);
+      }
+      void main() {
+        float patch = noise(vWorld.xz * 0.045);
+        vec3 col = mix(uSandShadow, uSand, patch);
+        float ca = caustic(vWorld.xz * 0.55, uTime);
+        col += vec3(1.0, 0.98, 0.9) * ca * 0.38;
+        float dist = length(cameraPosition - vWorld);
+        col = mix(col, uFogColor, smoothstep(80.0, 300.0, dist));
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `,
+  }),
+);
+seabed.rotation.x = -Math.PI / 2;
+seabed.position.y = -5.2;
+underwater.add(seabed);
+
+{
+  const rockMat = new THREE.MeshStandardMaterial({ color: 0x7d93a8, roughness: 0.95, flatShading: true });
+  const coralMats = [0xff8fa3, 0xffa26b, 0xc39bff].map(
+    (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7, flatShading: true }),
+  );
+  const weedMat = new THREE.MeshStandardMaterial({ color: 0x2fae72, roughness: 0.8, flatShading: true });
+
+  const spots = [
+    [-16, -22], [14, -30], [-30, -6], [26, -12], [-8, -42],
+    [34, -38], [-38, -30], [6, -18], [-22, 8], [20, 4],
+  ];
+  for (const [x, z] of spots) {
+    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.6 + Math.random() * 1.8, 0), rockMat);
+    rock.position.set(x, -5.0 + Math.random() * 0.7, z);
+    rock.scale.y = 0.62;
+    rock.rotation.set(Math.random(), Math.random() * 3, Math.random());
+    underwater.add(rock);
+
+    for (let i = 0; i < 3; i++) {
+      const coral = new THREE.Mesh(
+        new THREE.ConeGeometry(0.42, 1.1 + Math.random(), 7),
+        coralMats[Math.floor(Math.random() * coralMats.length)],
+      );
+      coral.position.set(x + (Math.random() * 3 - 1.5), -4.6, z + (Math.random() * 3 - 1.5));
+      coral.rotation.z = Math.random() * 0.5 - 0.25;
+      underwater.add(coral);
+    }
+    for (let i = 0; i < 4; i++) {
+      const weed = new THREE.Mesh(new THREE.ConeGeometry(0.22, 2.4 + Math.random() * 1.6, 6), weedMat);
+      weed.position.set(x + (Math.random() * 4 - 2), -3.9, z + (Math.random() * 4 - 2));
+      weed.rotation.z = Math.random() * 0.45 - 0.22;
+      underwater.add(weed);
+    }
+  }
+}
+
+const fishes = [];
+{
+  const fishMat = new THREE.MeshStandardMaterial({ color: 0xff9f43, roughness: 0.55, flatShading: true });
+  const fishMat2 = new THREE.MeshStandardMaterial({ color: 0xffd93d, roughness: 0.55, flatShading: true });
+  for (let i = 0; i < 14; i++) {
+    const fish = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), i % 2 ? fishMat : fishMat2);
+    body.scale.set(1.7, 0.85, 0.55);
+    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.62, 4), i % 2 ? fishMat : fishMat2);
+    tail.rotation.z = Math.PI / 2;
+    tail.position.x = -0.85;
+    tail.scale.z = 0.35;
+    fish.add(body, tail);
+    underwater.add(fish);
+    fishes.push({
+      group: fish,
+      radius: 13 + (i % 5) * 3.2,
+      height: -2.4 - (i % 3) * 0.7,
+      speed: 0.14 + (i % 4) * 0.02,
+      phase: i * 0.85,
+      centerZ: -20,
+    });
+  }
+}
 
 // ------------------------------------------------------------------- clouds
 const cloudMaterial = new THREE.MeshStandardMaterial({
@@ -481,6 +654,7 @@ function applyPalette(mix) {
   sunLight.intensity = THREE.MathUtils.lerp(DAY.lightIntensity, SUNSET.lightIntensity, mix);
   sunLight.position.copy(sunDir).multiplyScalar(120);
   cloudMaterial.emissiveIntensity = THREE.MathUtils.lerp(0.28, 0.12, mix);
+  seabedUniforms.uFogColor.value = lerpColor(DAY.fog, SUNSET.fog);
 }
 
 // ------------------------------------------------------------------- resize
@@ -488,6 +662,11 @@ function resize() {
   const w = window.innerWidth;
   const h = window.innerHeight;
   renderer.setSize(w, h, false);
+  const buffer = renderer.getDrawingBufferSize(new THREE.Vector2());
+  refractionTarget.setSize(
+    Math.max(2, Math.floor(buffer.x * 0.5)),
+    Math.max(2, Math.floor(buffer.y * 0.5)),
+  );
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
 }
@@ -508,6 +687,18 @@ function animate() {
   const t = clockTime;
 
   waterUniforms.uTime.value = t;
+  seabedUniforms.uTime.value = t;
+
+  for (const fish of fishes) {
+    const a = t * fish.speed + fish.phase;
+    fish.group.position.set(
+      Math.cos(a) * fish.radius,
+      fish.height + Math.sin(t * 1.6 + fish.phase * 2.0) * 0.28,
+      Math.sin(a) * fish.radius * 0.72 + fish.centerZ,
+    );
+    fish.group.rotation.y = -a - Math.PI / 2 + Math.PI;
+    fish.group.rotation.z = Math.sin(t * 6 + fish.phase * 4.0) * 0.14;
+  }
 
   // Palette transition.
   if (Math.abs(sunsetMix - sunsetTarget) > 0.001) {
@@ -592,6 +783,17 @@ function animate() {
       droplets.splice(i, 1);
     }
   }
+
+  // Refraction pass: everything except the water surface itself.
+  water.visible = false;
+  for (const ripple of ripples) ripple.ring.visible = false;
+  for (const drop of droplets) drop.points.visible = false;
+  renderer.setRenderTarget(refractionTarget);
+  renderer.render(scene, camera);
+  renderer.setRenderTarget(null);
+  water.visible = true;
+  for (const ripple of ripples) ripple.ring.visible = true;
+  for (const drop of droplets) drop.points.visible = true;
 
   renderer.render(scene, camera);
 
