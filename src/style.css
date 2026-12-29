@@ -64,6 +64,42 @@ body {
   transition: opacity 220ms ease, transform 220ms ease;
 }
 
+#panel {
+  max-height: calc(100vh - 92px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(125, 211, 252, 0.55) transparent;
+}
+#panel::-webkit-scrollbar { width: 6px; }
+#panel::-webkit-scrollbar-thumb {
+  background: rgba(125, 211, 252, 0.55);
+  border-radius: 999px;
+}
+.panel-section {
+  margin: 16px 0 8px;
+  font-weight: 700;
+  font-size: 14px;
+}
+.keys {
+  list-style: none;
+  margin: 0 0 6px;
+  padding: 0;
+  font-size: 13px;
+  line-height: 2;
+}
+.keys kbd {
+  display: inline-block;
+  min-width: 20px;
+  margin-right: 4px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  font-family: inherit;
+  font-size: 12px;
+  text-align: center;
+}
 #panel.hidden {
   opacity: 0;
   transform: translateX(-14px);

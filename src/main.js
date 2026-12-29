@@ -1045,6 +1045,18 @@ function setPanel(open) {
   panel.classList.toggle("hidden", !open);
   panelToggle.setAttribute("aria-expanded", String(open));
 }
+const keysDown = new Set();
+window.addEventListener("keydown", (event) => {
+  const key = event.key.toLowerCase();
+  if (key === "h") setPanel(panel.classList.contains("hidden"));
+  if (key === "r") {
+    orbit.theta = 0.35;
+    orbit.phi = 1.08;
+    orbit.radius = 46;
+  }
+  keysDown.add(key);
+});
+window.addEventListener("keyup", (event) => keysDown.delete(event.key.toLowerCase()));
 panelToggle.addEventListener("click", () =>
   setPanel(panel.classList.contains("hidden")),
 );
@@ -1082,6 +1094,8 @@ bindSlider("bubbles", times, (v) => { bubbleAmount = v; });
 bindSlider("islandSize", times, (v) => { islandUniforms.uIslandScale.value = v; });
 bindSlider("islandHeight", times, (v) => { islandUniforms.uIslandHeight.value = v; });
 bindSlider("beach", times, (v) => { islandUniforms.uBeachWidth.value = v; });
+let camSpeed = 1;
+bindSlider("camSpeed", times, (v) => { camSpeed = v; });
 bindSlider("lake", times, (v) => {
   if (lakeMesh) {
     lakeMesh.position.y = 0.62 * v;
@@ -1184,6 +1198,20 @@ function animate() {
   scene.fog.color.copy(baseFog).lerp(underFog, underwaterK);
   scene.fog.near = fogNear;
   scene.fog.far = fogFar;
+
+  // Keyboard camera controls (see Keybindings in the panel).
+  if (keysDown.size) {
+    const step = dt * camSpeed;
+    if (keysDown.has("a") || keysDown.has("arrowleft")) orbit.theta -= step * 1.4;
+    if (keysDown.has("d") || keysDown.has("arrowright")) orbit.theta += step * 1.4;
+    if (keysDown.has("w") || keysDown.has("arrowup")) orbit.radius *= Math.exp(-step * 1.6);
+    if (keysDown.has("s") || keysDown.has("arrowdown")) orbit.radius *= Math.exp(step * 1.6);
+    if (keysDown.has("q")) orbit.phi += step * 0.9;
+    if (keysDown.has("e")) orbit.phi -= step * 0.9;
+    orbit.radius = THREE.MathUtils.clamp(orbit.radius, MIN_RADIUS, MAX_RADIUS);
+    orbit.phi = THREE.MathUtils.clamp(orbit.phi, MIN_PHI, MAX_PHI);
+    orbit.lastInteract = clockTime;
+  }
 
   // Clouds drift and wrap around.
   for (const cloud of clouds) {
