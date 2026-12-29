@@ -12,10 +12,10 @@ let pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
 renderer.setPixelRatio(pixelRatio);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
+renderer.toneMappingExposure = 1.0;
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xbfeaf2, 90, 320);
+scene.fog = new THREE.Fog(0x9fdcec, 90, 320);
 
 const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 800);
 
@@ -30,13 +30,13 @@ refractionTarget.depthTexture.type = THREE.UnsignedInt248Type;
 
 // ---------------------------------------------------------------- palettes
 const DAY = {
-  deep: new THREE.Color(0x1293b8),
-  shallow: new THREE.Color(0x2fc4b2),
+  deep: new THREE.Color(0x045f8c),
+  shallow: new THREE.Color(0x0da88f),
   foam: new THREE.Color(0xffffff),
-  skyTop: new THREE.Color(0x3fa9e0),
-  skyHorizon: new THREE.Color(0xd8f4ef),
+  skyTop: new THREE.Color(0x1478c8),
+  skyHorizon: new THREE.Color(0xaee6f2),
   sun: new THREE.Color(0xfff2c4),
-  fog: new THREE.Color(0xbfeaf2),
+  fog: new THREE.Color(0x9fdcec),
   sunDir: new THREE.Vector3(-0.45, 0.62, -0.64).normalize(),
   hemiSky: new THREE.Color(0xbfe8ff),
   hemiGround: new THREE.Color(0x2e8fa3),
@@ -260,8 +260,8 @@ const water = new THREE.Mesh(
         // deeper water turns teal. Thickness comes from the depth texture.
         float seabedY = -3.8;
         float thickness = (vWorld.y - seabedY) / max(viewDir.y, 0.08);
-        float absorption = 1.0 - exp(-thickness * 0.02);
-        vec3 waterBody = mix(refracted * mix(vec3(1.0), uShallow * 1.5, 0.22), uDeep, absorption);
+        float absorption = 1.0 - exp(-thickness * 0.055);
+        vec3 waterBody = mix(refracted * mix(vec3(1.0), uShallow * 1.6, 0.38), uDeep, absorption);
         waterBody = mix(waterBody, uShallow, crest * 0.16);
 
         vec3 col = mix(waterBody, uSky, fresnel * 0.38);
@@ -270,12 +270,12 @@ const water = new THREE.Mesh(
         // seabed and fading as the water gets deeper.
         float caustics = causticPattern(vWorld.xz * 0.32, uTime);
         float caustics2 = causticPattern(vWorld.xz * 0.7 + 7.3, uTime * 1.25);
-        col += uSunColor * (caustics * 0.11 + caustics2 * 0.05) * (1.0 - absorption);
+        col += uSunColor * (caustics * 0.07 + caustics2 * 0.03) * (1.0 - absorption);
 
         // Sun sparkle.
         vec3 halfDir = normalize(viewDir + normalize(uSunDir));
         float spec = pow(max(dot(n, halfDir), 0.0), 180.0);
-        col += uSunColor * spec * 0.65;
+        col += uSunColor * spec * 0.45;
         float glitter = smoothstep(0.93, 1.0, noise(vWorld.xz * 3.2 + uTime * 1.4));
         col += uSunColor * glitter * 0.07;
 
@@ -315,8 +315,8 @@ scene.add(underwater);
 
 const seabedUniforms = {
   uTime: { value: 0 },
-  uSand: { value: new THREE.Color(0xf2d492) },
-  uSandShadow: { value: new THREE.Color(0xe6c88f) },
+  uSand: { value: new THREE.Color(0xe6c07a) },
+  uSandShadow: { value: new THREE.Color(0xd9ad63) },
   uFogColor: { value: DAY.fog.clone() },
 };
 const seabed = new THREE.Mesh(
@@ -362,7 +362,7 @@ const seabed = new THREE.Mesh(
         float patch = noise(vWorld.xz * 0.045);
         vec3 col = mix(uSandShadow, uSand, patch);
         float ca = caustic(vWorld.xz * 0.32, uTime);
-        col += vec3(1.0, 0.98, 0.9) * ca * 0.42;
+        col += vec3(1.0, 0.98, 0.9) * ca * 0.25;
         float dist = length(cameraPosition - vWorld);
         col = mix(col, uFogColor, smoothstep(80.0, 300.0, dist));
         if (length(vWorld.xz) > 300.0) discard;
@@ -382,7 +382,7 @@ const cloudMaterial = new THREE.MeshStandardMaterial({
   roughness: 1,
   metalness: 0,
   emissive: 0xffffff,
-  emissiveIntensity: 0.55,
+  emissiveIntensity: 0.22,
   flatShading: true,
 });
 
@@ -575,7 +575,7 @@ function applyPalette(mix) {
   sunLight.color = lerpColor(DAY.sun, SUNSET.sun);
   sunLight.intensity = THREE.MathUtils.lerp(DAY.lightIntensity, SUNSET.lightIntensity, mix);
   sunLight.position.copy(sunDir).multiplyScalar(120);
-  cloudMaterial.emissiveIntensity = THREE.MathUtils.lerp(0.55, 0.3, mix);
+  cloudMaterial.emissiveIntensity = THREE.MathUtils.lerp(0.22, 0.12, mix);
   seabedUniforms.uFogColor.value = lerpColor(DAY.fog, SUNSET.fog);
 }
 
