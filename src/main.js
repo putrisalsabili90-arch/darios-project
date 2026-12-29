@@ -239,9 +239,9 @@ const water = new THREE.Mesh(
         // Refraction: sample the scene behind the surface, bent by the
         // wave normal, so the seabed wobbles and stays visible (bening).
         vec2 screenUv = (vClip.xy / vClip.w) * 0.5 + 0.5;
-        vec2 distort = n.xz * 0.08 + vec2(detail - 0.5, detail2 - 0.5) * 0.045;
+        vec2 distort = n.xz * 0.028 + vec2(detail - 0.5, detail2 - 0.5) * 0.016;
         vec2 refractionUv = clamp(screenUv + distort, 0.001, 0.999);
-        vec3 refracted = texture2D(tRefraction, refractionUv).rgb;
+        vec3 refracted = pow(texture2D(tRefraction, refractionUv).rgb, vec3(0.4545));
 
         // Water absorbs light with depth: shallow stays clear and sandy,
         // deeper water turns teal. Thickness comes from the depth texture.
@@ -255,9 +255,9 @@ const water = new THREE.Mesh(
 
         // Water caustics: sunlight focused by the waves, dancing over the
         // seabed and fading as the water gets deeper.
-        float caustics = causticPattern(vWorld.xz * 0.55, uTime);
-        float caustics2 = causticPattern(vWorld.xz * 1.15 + 7.3, uTime * 1.25);
-        col += uSunColor * (caustics * 0.34 + caustics2 * 0.16) * (1.0 - absorption);
+        float caustics = causticPattern(vWorld.xz * 0.32, uTime);
+        float caustics2 = causticPattern(vWorld.xz * 0.7 + 7.3, uTime * 1.25);
+        col += uSunColor * (caustics * 0.17 + caustics2 * 0.07) * (1.0 - absorption);
 
         // Sun sparkle.
         vec3 halfDir = normalize(viewDir + normalize(uSunDir));
@@ -339,8 +339,8 @@ const seabed = new THREE.Mesh(
       void main() {
         float patch = noise(vWorld.xz * 0.045);
         vec3 col = mix(uSandShadow, uSand, patch);
-        float ca = caustic(vWorld.xz * 0.55, uTime);
-        col += vec3(1.0, 0.98, 0.9) * ca * 0.72;
+        float ca = caustic(vWorld.xz * 0.32, uTime);
+        col += vec3(1.0, 0.98, 0.9) * ca * 0.42;
         float dist = length(cameraPosition - vWorld);
         col = mix(col, uFogColor, smoothstep(80.0, 300.0, dist));
         gl_FragColor = vec4(col, 1.0);
