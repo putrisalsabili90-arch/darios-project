@@ -307,7 +307,7 @@ const water = new THREE.Mesh(
 
         // Water absorbs light with depth: shallow stays clear and sandy,
         // deeper water turns teal. Thickness comes from the depth texture.
-        float seabedY = -3.8;
+        float seabedY = -3.15;
         float thickness = (vWorld.y - seabedY) / max(viewDir.y, 0.08);
         float absorption = 1.0 - exp(-thickness * uAbsorption);
         vec3 waterBody = mix(refracted * mix(vec3(1.0), uShallow * 1.6, 0.52), uDeep, absorption);
@@ -364,21 +364,32 @@ scene.add(underwater);
 
 const seabedUniforms = {
   uTime: { value: 0 },
-  uSand: { value: new THREE.Color(0xbfe3cf) },
-  uSandShadow: { value: new THREE.Color(0x7fc4b8) },
+  uSand: { value: new THREE.Color(0xcfe8d2) },
+  uSandShadow: { value: new THREE.Color(0x5fb3ac) },
   uFogColor: { value: DAY.fog.clone() },
   uFogNear: { value: 90 },
   uFogFar: { value: 320 },
   uCaustics: { value: 1 },
 };
 const seabed = new THREE.Mesh(
-  new THREE.PlaneGeometry(620, 620, 1, 1),
+  new THREE.PlaneGeometry(620, 620, 160, 160),
   new THREE.ShaderMaterial({
     uniforms: seabedUniforms,
     vertexShader: /* glsl */ `
       varying vec3 vWorld;
+      varying float vDune;
+      float duneHeight(vec2 p) {
+        return sin(p.x * 0.08 + sin(p.y * 0.05) * 2.0) * 0.32
+             + sin(p.y * 0.11 + sin(p.x * 0.04) * 2.0) * 0.24
+             + sin((p.x + p.y) * 0.03) * 0.3;
+      }
       void main() {
-        vec4 world = modelMatrix * vec4(position, 1.0);
+        vec3 pos = position;
+        vec2 p = vec2(pos.x, -pos.y);
+        float h = duneHeight(p);
+        pos.z += h;
+        vDune = h;
+        vec4 world = modelMatrix * vec4(pos, 1.0);
         vWorld = world.xyz;
         gl_Position = projectionMatrix * viewMatrix * world;
       }
@@ -389,6 +400,7 @@ const seabed = new THREE.Mesh(
       uniform vec3 uSandShadow;
       uniform vec3 uFogColor;
       varying vec3 vWorld;
+      varying float vDune;
 
       float hash(vec2 p) {
         return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -424,11 +436,28 @@ const seabed = new THREE.Mesh(
       uniform float uFogNear;
       uniform float uFogFar;
       uniform float uCaustics;
+      float fbm(vec2 p) {
+        float v = 0.0;
+        float amp = 0.5;
+        for (int i = 0; i < 5; i++) {
+          v += amp * noise(p);
+          p = p * 2.17 + vec2(13.7, 7.9);
+          amp *= 0.5;
+        }
+        return v;
+      }
       void main() {
-        float patch = noise(vWorld.xz * 0.045);
-        vec3 col = mix(uSandShadow, uSand, patch);
-        float ripple = sin(vWorld.x * 1.9 + noise(vWorld.xz * 0.35) * 6.0);
-        col *= 0.94 + ripple * 0.06;
+        float patch = fbm(vWorld.xz * 0.06);
+        float detail = fbm(vWorld.xz * 0.85);
+        vec3 col = mix(uSandShadow, uSand, patch * 0.75 + detail * 0.45);
+        // Wind-blown ripple ridges across the sand.
+        float ridge = sin(vWorld.x * 2.4 + fbm(vWorld.xz * 0.22) * 9.0);
+        col *= 0.9 + ridge * 0.1;
+        // Dune crests catch more light than troughs.
+        col *= 0.92 + vDune * 0.16;
+        // Fine sand grain sparkle.
+        float grain = hash(floor(vWorld.xz * 14.0));
+        col *= 0.96 + grain * 0.08;
         float ca = caustic(vWorld.xz * 1.35, uTime);
         col += vec3(0.85, 1.0, 1.0) * ca * 0.42 * uCaustics;
         float dist = length(cameraPosition - vWorld);
@@ -442,7 +471,7 @@ const seabed = new THREE.Mesh(
   }),
 );
 seabed.rotation.x = -Math.PI / 2;
-seabed.position.y = -3.8;
+seabed.position.y = -3.15;
 underwater.add(seabed);
 // ------------------------------------------------------------------- clouds
 // Soft billboard clouds: a procedurally painted puff texture with feathered
@@ -806,8 +835,8 @@ function animate() {
   // Underwater atmosphere: blue fog closes in, sky turns deep.
   const underwaterK = THREE.MathUtils.clamp((0.4 - camera.position.y) / 1.6, 0, 1);
   skyUniforms.uUnderwater.value = underwaterK;
-  const fogNear = THREE.MathUtils.lerp(90, 8, underwaterK);
-  const fogFar = THREE.MathUtils.lerp(320, 110, underwaterK);
+  const fogNear = THREE.MathUtils.lerp(90, 14, underwaterK);
+  const fogFar = THREE.MathUtils.lerp(320, 150, underwaterK);
   waterUniforms.uFogNear.value = fogNear;
   waterUniforms.uFogFar.value = fogFar;
   seabedUniforms.uFogNear.value = fogNear;
