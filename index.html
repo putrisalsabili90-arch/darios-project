@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0b6e8c" />
   <title>Dario's Project — Prototype 0.1 "Air"</title>
   <meta name="description" content="Prototype laut open world 3D bergaya Pixar untuk Dario's Project. Air dulu, daratan kemudian." />
-  <link rel="stylesheet" href="./src/style.css?v=71" />
+  <link rel="stylesheet" href="./src/style.css?v=72" />
   <script type="importmap">
     {
       "imports": {
@@ -140,6 +140,16 @@
     <label>Squash &amp; stretch <span id="v-squash"></span>
       <input id="s-squash" type="range" min="0" max="2.5" step="0.05" value="1" />
     </label>
+    <div class="panel-section">🏊 Interaksi Air</div>
+    <label>Daya apung <span id="v-buoyancy"></span>
+      <input id="s-buoyancy" type="range" min="0.3" max="2.5" step="0.05" value="1" />
+    </label>
+    <label>Kecepatan renang <span id="v-swimSpeed"></span>
+      <input id="s-swimSpeed" type="range" min="0.3" max="3" step="0.05" value="1" />
+    </label>
+    <label>Percikan renang <span id="v-swimSplash"></span>
+      <input id="s-swimSplash" type="range" min="0" max="2.5" step="0.05" value="1" />
+    </label>
     <p class="panel-note">Geser untuk mengubah airnya langsung. Zoom in + drag ke bawah untuk menyelam.</p>
   </aside>
 
@@ -148,6 +158,6 @@
     <p>Menuangkan lautnya…</p>
   </div>
 
-  <script type="module" src="./src/main.js?v=71"></script>
+  <script type="module" src="./src/main.js?v=72"></script>
 </body>
 </html>

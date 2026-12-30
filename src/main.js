@@ -1130,6 +1130,10 @@ let collisionHelper = null;
 let collisionMeshes = [];
 let secondaryMul = 1;
 let limbSwingMul = 1;
+let buoyancyMul = 1;
+let swimSpeedMul = 1;
+let swimSplashMul = 1;
+let swimRippleTimer = 0;
 let blobShadow = null;
 let shadowOpacity = 0.55;
 let squashMul = 1;
@@ -1508,7 +1512,12 @@ function updatePlayer(dt) {
   const strafe = (keysDown.has("d") ? 1 : 0) - (keysDown.has("a") ? 1 : 0);
   const running = keysDown.has("shift");
   const moving = fwd !== 0 || strafe !== 0;
-  const speed = (running ? 13 * runSpeedMul : 6.5 * walkSpeedMul);
+  const terrainHere = terrainHeightAt(player.pos.x, player.pos.z);
+  const swimming = terrainHere < -0.7 && player.pos.y < 0.4;
+  player.swimming = swimming;
+  const speed = swimming
+    ? (running ? 8.5 : 5) * swimSpeedMul
+    : (running ? 13 * runSpeedMul : 6.5 * walkSpeedMul);
   if (moving) {
     const moveAngle = Math.atan2(strafe, fwd) + orbit.theta + Math.PI;
     let diff = moveAngle - player.heading;
@@ -1523,10 +1532,23 @@ function updatePlayer(dt) {
     player.velY = 8.5 * jumpPowerMul;
     player.grounded = false;
   }
-  player.velY -= 24 * dt;
+  if (swimming) {
+    // Buoyancy: body floats chest-deep, head above water, gentle bobbing.
+    const floatY = -1.55 * buoyancyMul + Math.sin(clockTime * 2.2) * 0.08;
+    player.velY += (floatY - player.pos.y) * 6 * dt;
+    player.velY *= Math.max(0, 1 - 4 * dt);
+    player.grounded = false;
+    swimRippleTimer -= dt;
+    if (moving && swimRippleTimer <= 0 && swimSplashMul > 0) {
+      spawnRipple(player.pos, waterTime);
+      swimRippleTimer = 0.45 / swimSplashMul;
+    }
+  } else {
+    player.velY -= 24 * dt;
+  }
   player.pos.y += player.velY * dt;
-  // Terrain collision: never sink into the island; float at sea level.
-  const ground = Math.max(terrainHeightAt(player.pos.x, player.pos.z), -0.35);
+  // Terrain collision: never sink into the island.
+  const ground = swimming ? -3 : Math.max(terrainHeightAt(player.pos.x, player.pos.z), -0.35);
   if (player.pos.y <= ground) {
     if (!player.grounded && player.velY < -3) landSquash = 1;
     player.pos.y = ground;
@@ -1595,7 +1617,19 @@ function updatePlayer(dt) {
   }
   if (player.limbs) {
     const L = player.limbs;
-    if (!player.grounded) {
+    if (player.swimming) {
+      // Freestyle stroke: arms windmill, legs flutter-kick.
+      const st = clockTime * (moving ? 6 : 2.5);
+      L.armL.shoulder.rotation.x = Math.sin(st) * 2.6;
+      L.armR.shoulder.rotation.x = Math.sin(st + Math.PI) * 2.6;
+      L.armL.shoulder.rotation.z = -0.25; L.armR.shoulder.rotation.z = 0.25;
+      L.armL.elbow.rotation.x = -0.5 + Math.cos(st) * 0.4;
+      L.armR.elbow.rotation.x = -0.5 - Math.cos(st) * 0.4;
+      L.legL.hip.rotation.x = Math.sin(st * 2) * 0.55;
+      L.legR.hip.rotation.x = Math.sin(st * 2 + Math.PI) * 0.55;
+      L.legL.knee.rotation.x = 0.35 + Math.cos(st * 2) * 0.3;
+      L.legR.knee.rotation.x = 0.35 - Math.cos(st * 2) * 0.3;
+    } else if (!player.grounded) {
       L.legL.hip.rotation.x = -0.7; L.legR.hip.rotation.x = 0.35;
       L.legL.knee.rotation.x = 1.15; L.legR.knee.rotation.x = 0.55;
       L.armL.shoulder.rotation.set(-2.7, 0, 0.5);
@@ -1622,7 +1656,7 @@ function updatePlayer(dt) {
   P.head.rotation.y = Math.sin(clockTime * 0.5) * 0.08 * (1 - Math.min(b, 1));
   if (player.model) {
     player.model.position.y = Math.abs(Math.cos(t)) * 0.09 * b + Math.sin(clockTime * 1.8) * 0.015;
-    player.model.rotation.x = 0.07 * b;
+    player.model.rotation.x = player.swimming ? (moving ? 0.55 : 0.18) : 0.07 * b;
     player.model.rotation.z = Math.sin(t) * 0.05 * Math.min(b, 1);
   }
   // Secondary motion: mustache and cap lag behind body movement (spring).
@@ -1717,6 +1751,9 @@ bindSlider("camDist", (v) => `${Math.round(v)} m`, (v) => {
 });
 document.getElementById("spawnDario").addEventListener("click", spawnDario);
 bindSlider("limbSwing", times, (v) => { limbSwingMul = v; });
+bindSlider("buoyancy", times, (v) => { buoyancyMul = v; });
+bindSlider("swimSpeed", times, (v) => { swimSpeedMul = v; });
+bindSlider("swimSplash", times, (v) => { swimSplashMul = v; });
 bindSlider("secondary", times, (v) => { secondaryMul = v; });
 bindSlider("shadow", (v) => `${Math.round(v)}%`, (v) => { shadowOpacity = v / 100; });
 bindSlider("squash", times, (v) => { squashMul = v; });
