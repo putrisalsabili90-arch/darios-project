@@ -1129,6 +1129,7 @@ let showCollision = false;
 let collisionHelper = null;
 let collisionMeshes = [];
 let secondaryMul = 1;
+let limbSwingMul = 1;
 let blobShadow = null;
 let shadowOpacity = 0.55;
 let squashMul = 1;
@@ -1383,12 +1384,57 @@ function buildDario() {
   return g;
 }
 
+function setupBlenderLimbs(model) {
+  // The Blender GLB is a static, flat mesh list (no armature). Re-parent the
+  // limb meshes under pivot groups at the real joints so walk/run/jump can
+  // swing arms and legs without detaching gloves or boots. attach() keeps
+  // every mesh exactly where Blender placed it.
+  model.updateMatrixWorld(true);
+  const mkPivot = (parent, x, y, z) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(x, y, z);
+    parent.add(pivot);
+    return pivot;
+  };
+  const limbs = {
+    armL: {}, armR: {}, legL: {}, legR: {},
+  };
+  for (const [key, sign] of [["armL", -1], ["armR", 1]]) {
+    limbs[key].shoulder = mkPivot(model, sign * 0.42, 1.08, 0.01);
+    limbs[key].elbow = mkPivot(limbs[key].shoulder, sign * 0.09, -0.28, 0.055);
+  }
+  for (const [key, sign] of [["legL", -1], ["legR", 1]]) {
+    limbs[key].hip = mkPivot(model, sign * 0.165, 0.5, 0);
+    limbs[key].knee = mkPivot(limbs[key].hip, sign * 0.005, -0.23, 0);
+  }
+  model.updateMatrixWorld(true);
+  const meshes = [];
+  model.traverse((node) => { if (node.isMesh) meshes.push(node); });
+  for (const node of meshes) {
+    const name = (node.name || "").toLowerCase();
+    node.geometry.computeBoundingBox();
+    const center = node.geometry.boundingBox.getCenter(new THREE.Vector3());
+    node.updateMatrix();
+    center.applyMatrix4(node.matrix);
+    const side = center.x < 0 ? "L" : "R";
+    let pivot = null;
+    if (name.startsWith("sleeve")) pivot = limbs["arm" + side].shoulder;
+    else if (/^(forearm|cuff|glove|thumb)/.test(name)) pivot = limbs["arm" + side].elbow;
+    else if (name.startsWith("thigh")) pivot = limbs["leg" + side].hip;
+    else if (/^(shin|boot)/.test(name)) pivot = limbs["leg" + side].knee;
+    if (pivot) pivot.attach(node);
+  }
+  return limbs;
+}
+
 function spawnDario() {
   const btn = document.getElementById("spawnDario");
   if (player.group) {
     // Unspawn (off).
     scene.remove(player.group);
     player.group = null;
+    player.model = null;
+    player.limbs = null;
     if (collisionHelper) { scene.remove(collisionHelper); collisionHelper = null; }
     if (blobShadow) { scene.remove(blobShadow); blobShadow = null; }
     if (btn) btn.textContent = "🧢 Dario Character";
@@ -1397,12 +1443,17 @@ function spawnDario() {
   buildDario(); // rig parts for animation state; visual is the Blender model
   player.group = new THREE.Group();
   scene.add(player.group);
-  new GLTFLoader().load("assets/models/dario.glb", (gltf) => {
+  new GLTFLoader().load("assets/models/dario.glb?v=71", (gltf) => {
     const model = gltf.scene;
     model.scale.setScalar(1.9);
-    model.rotation.y = Math.PI;
+    // The GLB's front (nose, bib, boot toes) is +Z, same as the group
+    // heading direction (sin/cos). Do NOT rotate Y by PI: that made
+    // Dario face the spawn camera but walk backwards (v70 bug, caught
+    // 2026-12-30 afternoon audit) and flipped his forward lean.
+    model.rotation.y = 0;
     player.group.add(model);
     player.model = model;
+    player.limbs = setupBlenderLimbs(model);
   }, undefined, () => {
     const fallback = buildDario();
     player.group.add(fallback);
@@ -1440,7 +1491,9 @@ function spawnDario() {
   orbit.target.set(player.pos.x, player.pos.y + 2.2, player.pos.z);
   orbit.radius = camDist;
   orbit.phi = 1.18;
-  orbit.theta = player.heading + Math.PI;
+  // Camera in FRONT of Dario at spawn so Jack sees his face right away;
+  // pressing W turns him around and he walks away from the camera.
+  orbit.theta = player.heading;
   povHeight = 0;
   const povSlider = document.getElementById("s-povHeight");
   if (povSlider) {
@@ -1540,6 +1593,32 @@ function updatePlayer(dt) {
     P.hips.rotation.x = 0.06 * b;
     P.hips.rotation.z = Math.sin(t) * 0.05 * Math.min(b, 1);
   }
+  if (player.limbs) {
+    const L = player.limbs;
+    if (!player.grounded) {
+      L.legL.hip.rotation.x = -0.7; L.legR.hip.rotation.x = 0.35;
+      L.legL.knee.rotation.x = 1.15; L.legR.knee.rotation.x = 0.55;
+      L.armL.shoulder.rotation.set(-2.7, 0, 0.5);
+      L.armR.shoulder.rotation.set(-2.7, 0, -0.5);
+      L.armL.elbow.rotation.x = -0.3; L.armR.elbow.rotation.x = -0.3;
+    } else {
+      const ls = swing * limbSwingMul, ls2 = swing2 * limbSwingMul;
+      L.legL.hip.rotation.x = ls; L.legR.hip.rotation.x = ls2;
+      L.legL.knee.rotation.x = Math.max(0, -Math.cos(t)) * 0.95 * Math.min(b, 1.6);
+      L.legR.knee.rotation.x = Math.max(0, Math.cos(t)) * 0.95 * Math.min(b, 1.6);
+      L.armL.shoulder.rotation.x = ls2 * 0.85;
+      L.armR.shoulder.rotation.x = ls * 0.85;
+      // Outward = away from the belly. armL sits at -X, so its Z sign is
+      // negative (a hanging arm rotated +Z moves toward +X, i.e. inward
+      // for the -X arm). Signs flipped in the 2026-12-30 afternoon audit
+      // so gloves can never sink into the belly.
+      L.armL.shoulder.rotation.z = -0.05 - Math.sin(clockTime * 1.6) * 0.03;
+      L.armR.shoulder.rotation.z = 0.05 + Math.sin(clockTime * 1.6) * 0.03;
+      L.armL.elbow.rotation.x = -0.35 - Math.max(0, swing) * 0.4;
+      L.armR.elbow.rotation.x = -0.35 - Math.max(0, swing2) * 0.4;
+      L.armL.elbow.rotation.z = -0.08; L.armR.elbow.rotation.z = 0.08;
+    }
+  }
   P.head.rotation.y = Math.sin(clockTime * 0.5) * 0.08 * (1 - Math.min(b, 1));
   if (player.model) {
     player.model.position.y = Math.abs(Math.cos(t)) * 0.09 * b + Math.sin(clockTime * 1.8) * 0.015;
@@ -1637,6 +1716,7 @@ bindSlider("camDist", (v) => `${Math.round(v)} m`, (v) => {
   if (player.group) orbit.radius = v;
 });
 document.getElementById("spawnDario").addEventListener("click", spawnDario);
+bindSlider("limbSwing", times, (v) => { limbSwingMul = v; });
 bindSlider("secondary", times, (v) => { secondaryMul = v; });
 bindSlider("shadow", (v) => `${Math.round(v)}%`, (v) => { shadowOpacity = v / 100; });
 bindSlider("squash", times, (v) => { squashMul = v; });
