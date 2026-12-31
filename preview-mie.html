@@ -74,9 +74,9 @@ function resize(){var w=wrap.clientWidth,h=wrap.clientHeight;
 window.addEventListener('resize',resize);
 
 /* ---------- cahaya: key miring + soft shadow, rim, lampu dapur ---------- */
-scene.add(new THREE.HemisphereLight(0x6f9fff,0x2a1448,0.32));
-var key=new THREE.DirectionalLight(0xffd9a0,1.05);
-key.position.set(-7,9,5);key.castShadow=true;
+scene.add(new THREE.HemisphereLight(0x6f9fff,0x2a1448,0.42));
+var key=new THREE.DirectionalLight(0xffd9a0,0.92);
+key.position.set(0.5,10,7); /* frontal: bayangan merata, pintu kanan tidak dominan */key.castShadow=true;
 key.shadow.mapSize.set(1024,1024);
 key.shadow.camera.left=-9;key.shadow.camera.right=9;
 key.shadow.camera.top=9;key.shadow.camera.bottom=-4;
@@ -206,16 +206,16 @@ var steam=new THREE.Points(steamGeo,new THREE.PointsMaterial({
 scene.add(steam);
 /* rak toples kaca */
 box(1.5,0.1,0.55,std(0xa96f38,0.7),-0.55,6.78,-3.02).castShadow=false; /* rak di atas kabinet+jendela, kedua bracket terbaca */
-[-1.18,0.08].forEach(function(bx){ /* bracket segitiga dinding: profil siku di bidang y-z */
+[-1.15,0.05].forEach(function(bx){ /* bracket simetris persis terhadap pusat rak -0.55 */ /* bracket segitiga dinding: profil siku di bidang y-z */
  var bShape=new THREE.Shape();bShape.moveTo(0,0);bShape.lineTo(0.52,0);bShape.lineTo(0,-0.5);bShape.closePath();
  var bracket=new THREE.Mesh(new THREE.ExtrudeGeometry(bShape,{depth:0.1,bevelEnabled:false}),std(0x3d2408,0.75));
  bracket.rotation.y=-Math.PI/2;bracket.position.set(bx+0.05,6.73,-3.24);
  bracket.castShadow=false;bracket.receiveShadow=true;scene.add(bracket);
  box(0.13,0.56,0.06,std(0x2e1a06,0.75),bx,6.46,-3.22).castShadow=false;
  /* gusset segitiga tampak depan: diagonal terbaca dari kamera */
- var gShape=new THREE.Shape();gShape.moveTo(-0.2,0);gShape.lineTo(0.2,0);gShape.lineTo(0,-0.42);gShape.closePath();
+ var gShape=new THREE.Shape();gShape.moveTo(-0.22,0);gShape.lineTo(0.22,0);gShape.lineTo(0,-0.5);gShape.closePath();
  var gusset=new THREE.Mesh(new THREE.ExtrudeGeometry(gShape,{depth:0.05,bevelEnabled:false}),std(0x3d2408,0.75));
- gusset.position.set(bx,6.73,-2.8);gusset.castShadow=false;scene.add(gusset);}); /* pelat dinding bracket */
+ gusset.position.set(bx,6.73,-2.74);gusset.castShadow=false;scene.add(gusset);}); /* pelat dinding bracket */
 [[0xff5a4e,-1.0],[0xffb02e,-0.55],[0x53c96b,-0.1]].forEach(function(j){
  var jar=cyl(0.23,0.23,0.62,new THREE.MeshStandardMaterial({
   color:0xdff4ff,roughness:0.08,metalness:0,transparent:true,opacity:0.32}),
@@ -232,6 +232,7 @@ box(2.05,0.18,0.24,frameMat,0,4.62,0,doorG);
 var doorPanel=box(1.78,4.5,0.09,std(0x9a6335,0.75),0,2.25,-0.12,doorG);
 box(1.3,1.7,0.05,std(0x86552c,0.8),0,3.25,-0.05,doorG);
 box(1.3,1.7,0.05,std(0x86552c,0.8),0,1.15,-0.05,doorG);
+doorG.traverse(function(o){o.castShadow=false;}); /* pintu tidak melempar bayangan dominan */
 /* jam dinding */
 var clockG=new THREE.Group();clockG.position.set(1.85,7.2,-3.18);scene.add(clockG);
 var clockFaceTex=canvasTex(256,256,function(x){
@@ -279,7 +280,7 @@ function makeBowl(parent,x,y,z){
  /* mangkuk horizontal, mulut ke atas; TANPA sumpit menempel
     (sumpit dipegang tangan saat makan, bukan melayang di mangkuk) */
  var g=new THREE.Group();g.position.set(x,y,z);parent.add(g);
- var bPts=[[0.001,0.02],[0.17,0.02],[0.25,0.07],[0.35,0.22],[0.41,0.4],[0.42,0.52]].map(function(q){return new THREE.Vector2(q[0],q[1]);}); var b=part(new THREE.LatheGeometry(bPts,28),0xf6efe2,g,0,0,0,1.03);
+ var bPts=[[0.001,0.02],[0.2,0.02],[0.32,0.08],[0.4,0.25],[0.43,0.45],[0.43,0.52]] /* mangkuk wajar, bukan kerucut ember */.map(function(q){return new THREE.Vector2(q[0],q[1]);}); var b=part(new THREE.LatheGeometry(bPts,28),0xf6efe2,g,0,0,0,1.03);
  var rimT=new THREE.Mesh(new THREE.TorusGeometry(0.415,0.028,10,32),std(0xf6efe2,0.45));
  rimT.rotation.x=Math.PI/2;rimT.position.y=0.52;g.add(rimT); /* bibir ring krem: interior mangkuk terbuka */
  var pinkT=new THREE.Mesh(new THREE.TorusGeometry(0.42,0.016,8,32),std(0xd94f63,0.45));
@@ -311,9 +312,9 @@ function makeBowl(parent,x,y,z){
  bShadow.renderOrder=1;g.add(bShadow);
  /* uap lembut di atas mangkuk: 3 kepulan membulat */
  var puffs=[];
- [[-0.15,0.66,0.04],[0,0.68,0.06],[0.15,0.66,0.04]].forEach(function(pp,pi){
-  var puff=new THREE.Mesh(new THREE.SphereGeometry(0.115,14,10),
-   new THREE.MeshBasicMaterial({color:0xeaf6ff,transparent:true,opacity:0.38,depthWrite:false}));
+ [[-0.16,0.64,0.16],[0,0.66,0.2],[0.16,0.64,0.16]].forEach(function(pp,pi){
+  var puff=new THREE.Mesh(new THREE.SphereGeometry(0.13,14,10),
+   new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.55,depthWrite:false}));
   puff.scale.set(0.85,1.3,0.85); /* kepulan lembut kecil seimbang, naik dari mangkuk */
   puff.position.set(pp[0],pp[1],pp[2]);puff.userData.bx=pp[0];
   puff.renderOrder=6;puff.visible=false;g.add(puff);puffs.push(puff);});
@@ -505,7 +506,7 @@ function dynTube(radius,color,outline,radiusEnd){
     var a=j/RAD*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a);
     _d.set(_n.x*ca+_b.x*sa,_n.y*ca+_b.y*sa,_n.z*ca+_b.z*sa);
     var k=(i*(RAD+1)+j)*3;
-    var rr=(radius+(rEnd-radius)*u+Math.sin(u*Math.PI)*0.008)*(1-0.12*Math.exp(-Math.pow((u-0.5)/0.06,2))); /* lekuk siku/lutut terbaca di tengah tube */
+    var rr=(radius+(rEnd-radius)*u+Math.sin(u*Math.PI)*0.008)*(1-0.06*Math.exp(-Math.pow((u-0.5)/0.09,2))); /* lekuk siku/lutut terbaca di tengah tube */
     pos[k]=_p.x+_d.x*rr;pos[k+1]=_p.y+_d.y*rr;pos[k+2]=_p.z+_d.z*rr;
     nor[k]=_d.x;nor[k+1]=_d.y;nor[k+2]=_d.z;
     if(outPos){var orad=rr+0.013;
@@ -521,7 +522,7 @@ function dynTube(radius,color,outline,radiusEnd){
    Titik (tangan/siku) yang masuk ellipsoid didorong keluar
    sepanjang arah dari pusat, jadi tidak pernah tembus badan. */
 var TORSO_C=new THREE.Vector3(0,0.66,0),TORSO_R=new THREE.Vector3(0.58,0.98,0.5);
-var HEAD_C=new THREE.Vector3(0,2.12,0),HEAD_R=new THREE.Vector3(0.82,0.86,0.74);
+var HEAD_C=new THREE.Vector3(0,2.2,0),HEAD_R=new THREE.Vector3(0.82,0.86,0.74);
 function collideEllipsoid(pt,c,r,pad){
  var dx=(pt.x-c.x)/(r.x+pad),dy=(pt.y-c.y)/(r.y+pad),dz=(pt.z-c.z)/(r.z+pad);
  var d2=dx*dx+dy*dy+dz*dz;
@@ -548,9 +549,9 @@ function glove(parent,x,y,z,side){
  thumb.rotation.z=side*0.9;thumb.scale.z=0.8;
  /* 2 garis jari tipis menempel di permukaan depan mitten */
  [0.045,0.105].forEach(function(gy){
-  var line=new THREE.Mesh(new THREE.TorusGeometry(0.082,0.0075,6,18,Math.PI*0.85),
+  var line=new THREE.Mesh(new THREE.TorusGeometry(0.09,0.011,6,18,Math.PI*0.85),
    new THREE.MeshBasicMaterial({color:INK}));
-  line.position.set(0,gy,0.088);line.rotation.z=Math.PI*0.08;
+  line.position.set(0,gy,0.105);line.rotation.z=Math.PI*0.08;
   line.scale.set(1,0.62,1);g.add(line);});
  return g;}
 function shoe(parent,x,y,z,accent){
@@ -578,7 +579,7 @@ function makeFace(isRara){
   ctx.fillStyle='#ffffff';ctx.strokeStyle='#241a20';ctx.lineWidth=9;
   ctx.beginPath();ctx.ellipse(x,218,58,hgt/2+10,0,0,7);ctx.fill();ctx.stroke();
   ctx.save();ctx.beginPath();ctx.ellipse(x,218,55,hgt/2+7,0,0,7);ctx.clip();
-  var iy=(expr==='sad'?228:222)+(state.gaze?30:0); /* mata menunduk ke mangkuk saat makan */
+  var iy=(expr==='sad'?228:222)+(state.gaze?40:0); /* pupil jelas menunduk ke mie */ /* mata menunduk ke mangkuk saat makan */
   ctx.fillStyle='#7a4218';ctx.beginPath();ctx.arc(x,iy,38,0,7);ctx.fill();
   ctx.fillStyle='#c07a24';ctx.beginPath();ctx.arc(x,iy+7,27,0,7);ctx.fill();
   ctx.fillStyle='#1c1016';ctx.beginPath();ctx.arc(x,iy,18,0,7);ctx.fill();
@@ -630,10 +631,10 @@ function makeFace(isRara){
    x.beginPath();x.ellipse(mx,my+8,17,23,0,0,7);x.fill();x.stroke();
    x.fillStyle='#ff8fa0';x.beginPath();x.ellipse(mx,my+20,10,7,0,0,7);x.fill();}
   else if(mouthOpen>0){
-   var mh=13+mouthOpen*13;
-   x.beginPath();x.ellipse(mx,my+mh*0.32,34,mh,0,0,Math.PI);x.closePath();
+   var mh=20+mouthOpen*11; /* mulut terbuka jelas saat helai masuk */
+   x.beginPath();x.ellipse(mx,my+mh*0.32,42,mh,0,0,Math.PI);x.closePath();
    x.fill();x.stroke();
-   x.fillStyle='#ffffff';x.fillRect(mx-30,my-2,60,9);
+   x.fillStyle='#ffffff';x.fillRect(mx-36,my-2,72,10);
    x.fillStyle='#ff8fa0';x.beginPath();
    x.ellipse(mx,my+mh*0.95,19,8,0,0,7);x.fill();}
   else if(expr==='happy'){
@@ -706,7 +707,7 @@ function character(cfg){
   [0.4,0.5],[0.33,0.72],[0.17,0.86],[0.001,0.9]].map(function(q){
   return new THREE.Vector2(q[0],q[1]);});
  var torso=part(new THREE.LatheGeometry(torsoPts,24),cfg.jacket||cfg.shirt,body,0,0.42,0,1.04);
- var neckMesh=part(capsuleGeo(0.21,0.3),cfg.skin,body,0,1.36,0,0); neckMesh.scale.set(1,1,0.88); /* leher pendek terlihat di celah dagu-torso */
+ var neckMesh=part(capsuleGeo(0.2,0.38),cfg.skin,body,0,1.44,0,0); neckMesh.scale.set(1,1,0.88); /* leher pendek terlihat di celah dagu-torso */
  torso.scale.set(0.92,0.92,cfg.jacket?0.76:0.68); /* dada atasan pink rata, tidak menonjol */
  /* tanpa bola bahu: tube lengan mulai di dalam torso,
     bahu menyatu satu siluet dengan badan */
@@ -752,8 +753,8 @@ function character(cfg){
    /* SATU tube warna baju bahu->pergelangan: tanpa segmen kulit,
       tanpa sphere sendi — siku melengkung dalam kurva tube saja,
       tidak ada bola siku mengambang / potongan terpisah. */
-   var tubeArm=dynTube(0.17,cfg.jacket||cfg.shirt,false,0.115); /* tube seragam ramping: tanpa flap segitiga */
-   var shoulderBall=part(new THREE.SphereGeometry(0.185,18,14),cfg.jacket||cfg.shirt,body,side*0.3,1.06,0.24,0); shoulderBall.scale.set(1,0.92,0.92); /* tutup pangkal tube: tanpa bukaan berongga */ /* bahu pipih menyatu torso, bukan bola */
+   var tubeArm=dynTube(0.155,cfg.jacket||cfg.shirt,false,0.13); /* seragam, siku tidak runcing flap */ /* tube seragam ramping: tanpa flap segitiga */
+   var shoulderBall=part(new THREE.SphereGeometry(0.2,18,14),cfg.jacket||cfg.shirt,body,side*0.34,1.08,0.18,0); shoulderBall.scale.set(1,0.92,0.92); /* bahu terbaca menyatu */ /* tutup pangkal tube: tanpa bukaan berongga */ /* bahu pipih menyatu torso, bukan bola */
    body.add(tubeArm.mesh);if(tubeArm.out)body.add(tubeArm.out);
   var gl=glove(body,side*0.8,0.22,0.42,side);
   var armObj={sh:sh,glove:gl,side:side,tubeArm:tubeArm,
@@ -815,7 +816,7 @@ function character(cfg){
  var armL=arm(-1),armR=arm(1);
  /* kepala flattened sphere + telinga + rambut sculpted + wajah canvas */
   var neck=new THREE.Group();neck.position.y=1.54;body.add(neck);
- var headG=new THREE.Group();headG.position.y=0.58;neck.add(headG); /* kepala naik: leher pendek terbaca */
+ var headG=new THREE.Group();headG.position.y=0.66;neck.add(headG); /* leher terlihat */ /* kepala naik: leher pendek terbaca */
  var head=part(new THREE.SphereGeometry(0.74,22,16),cfg.skin,headG,0,0,0,1.035);
  head.scale.set(0.98,1.12,0.92);
  if(!cfg.bob)[-1,1].forEach(function(side){
@@ -907,13 +908,13 @@ var rara=character({skin:0xf2a878,shirt:0xff4f92,pants:0x1d3a9e,
 rara.g.scale.setScalar(0.93); /* skala visual sama dengan Dimas (bob lebih bervolume) */
 /* properti di tangan: apel + mangkuk sodoran */
 var apple=new THREE.Group();
-var appleBody=part(new THREE.SphereGeometry(0.2,16,12),0xe83a4a,apple,0,0,0,1.06);
+var appleBody=part(new THREE.SphereGeometry(0.2,16,12),0xd81f2e,apple,0,0,0,1.06);
 appleBody.scale.y=0.92;
 cyl(0.025,0.035,0.16,std(0x6b3a1e,0.7),0,0.22,0,apple,8);
 var leaf=part(new THREE.SphereGeometry(0.09,12,8),0x53c96b,apple,0.1,0.26,0,1.08);
 leaf.scale.set(1.5,0.45,0.8);leaf.rotation.z=-0.5;
-apple.position.set(0,0.3,0.12);apple.scale.setScalar(0.58); /* apel kecil di atas mitten, daun/tangkai terbaca */dimas.armR.glove.add(apple);
-var offerBowl=makeBowl(dimas.body,0,0.55,1.05);offerBowl.scale.setScalar(0.95); /* sodoran besar: isi+uap terbaca */
+apple.position.set(0,0.36,0.2);apple.scale.setScalar(0.8); /* apel terbaca: merah besar + daun + tangkai */ /* apel kecil di atas mitten, daun/tangkai terbaca */dimas.armR.glove.add(apple);
+var offerBowl=makeBowl(dimas.body,0,0.55,1.2);offerBowl.scale.setScalar(1.0); /* sodoran besar: isi+uap terbaca */
 offerBowl.visible=false;
 /* sumpit dipegang tangan kanan + untaian mie terangkat */
 function makeChopsticks(body){
@@ -926,16 +927,16 @@ function makeChopsticks(body){
  var g=new THREE.Group();body.add(g);
  var tip=new THREE.Vector3(-0.26,0.02,0.12);
  [-1,1].forEach(function(sd){
-  var a=new THREE.Vector3(tip.x+sd*0.09,tip.y,tip.z+sd*0.04);
-  var b=new THREE.Vector3(0.44+sd*0.16,-0.24,0.06+sd*0.04); /* pasangan utuh menembus depan mitten, ujung belakang menyembul */
+  var a=new THREE.Vector3(tip.x+sd*0.035,tip.y,tip.z+sd*0.02); /* sumpit sejajar, tidak menyilang */
+  var b=new THREE.Vector3(0.44+sd*0.045,-0.24,0.06+sd*0.02); /* pasangan utuh menembus depan mitten, ujung belakang menyembul */
   var dir=new THREE.Vector3().subVectors(b,a);
   var len=dir.length();
   var st=cyl(0.024,0.014,len,std(0x3d2008,0.45),0,0,0,g,12); st.renderOrder=5;
   st.position.copy(a).addScaledVector(dir,0.5);
   st.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),
    dir.clone().normalize());});
- [[0.3,-0.13],[0.4,-0.18]].forEach(function(fp){ /* jari melilit sumpit: genggaman terbaca */
-  var fing=part(capsuleGeo(0.045,0.16),0xf6c79b,g,fp[0],fp[1],0.16,0);
+ [[0.26,-0.1],[0.35,-0.15],[0.44,-0.2]].forEach(function(fp){ /* tiga jari melilit sumpit: genggaman terbaca */
+  var fing=part(capsuleGeo(0.055,0.2),0xf6c79b,g,fp[0],fp[1],0.2,1.06);
   fing.rotation.z=1.05;fing.scale.z=0.8;});
  var noodles=new THREE.Group();g.add(noodles);g.userData.noodles=noodles;
  for(var i=0;i<4;i++){ /* helai rapi sempit bergelombang kecil masuk mulut */
@@ -1074,7 +1075,7 @@ function exprAt(who,t){
 function poseArms(c,pose,tt,t,dt){
  dt=dt||0.016;
  var V=function(x,y,z){return new THREE.Vector3(x,y,z);};
- var L,R,eoL=0.46,eoR=0.46,ed=0.44,mouth=false; /* siku keluar+turun: tekukan terbaca */
+ var L,R,eoL=0.34,eoR=0.34,ed=0.38,mouth=false; /* siku wajar, bukan flap segitiga */ /* siku keluar+turun: tekukan terbaca */
  if(pose==='ceramah'){
   var beat=Math.floor(tt/1.4)%3,sw=Math.sin(tt*5.2)*0.14;
   if(beat===0){R=V(0.66,0.52+sw,0.6);L=V(-0.7,0.14,0.46);}
@@ -1082,7 +1083,7 @@ function poseArms(c,pose,tt,t,dt){
   else{R=V(0.66,0.58+sw,0.6);L=V(-0.7,0.12,0.46);}}
  else if(pose==='lipat'){ /* tangan menyilang di DEPAN dada (z aman), siku keluar lebar */
   var tap=Math.max(0,Math.sin(tt*6))*0.07;
-  L=V(0.27,0.6+tap,0.72);R=V(-0.27,0.73-tap,0.72);eoL=eoR=0.6;ed=0.46;} /* menyilang rapat, lengan terbaca */
+  L=V(0.27,0.6+tap,0.72);R=V(-0.27,0.73-tap,0.72);eoL=eoR=0.44;ed=0.4;} /* menyilang rapat, lengan terbaca */
  else if(pose==='jinjit'){
   var sw2=Math.sin(t*7)*0.5;
   L=V(-0.82,0.38,0.42+sw2);R=V(0.82,0.38,0.42-sw2);ed=0.3;}
@@ -1097,8 +1098,8 @@ function poseArms(c,pose,tt,t,dt){
  else if(pose==='sodor'){ /* mangkuk horizontal dipegang DUA tangan
     dari bawah-samping, mulut mangkuk ke atas */
   var bobS=Math.sin(tt*3)*0.03;
-  L=V(-0.48,0.78+bobS,1.02);R=V(0.48,0.78+bobS,1.02); /* mitten membungkus sisi mangkuk proporsional, jauh dari dagu */
-  eoL=eoR=0.48;ed=0.52;} /* siku keluar+turun: sudut jelas tanpa flap A-frame */
+  L=V(-0.5,0.8+bobS,1.2);R=V(0.5,0.8+bobS,1.2); /* terulur ke depan, tidak menempel dada */ /* mitten membungkus sisi mangkuk proporsional, jauh dari dagu */
+  eoL=eoR=0.36;ed=0.44;}
  else if(pose==='makan'){ /* pose makan DITAHAN sepanjang adegan:
     sumpit di depan mulut + helai masuk mulut di frame mana pun,
     hanya bob kecil. Tanpa fase celup yang menyembunyikan mie. */
@@ -1106,7 +1107,9 @@ function poseArms(c,pose,tt,t,dt){
    var mouthY=2.22; /* dioverride tiap frame dari mulut aktual (lihat chop block) */
    R=V(0.28,mouthY+bobM,0.66); L=V(-0.52,0.42+bobM*0.5,1.34); if(c.phase>1){R.y-=0.16;R.x+=0.14;L.y+=0.14;L.x-=0.08;}
    /* mitten membungkus sisi luar mangkuk */
-   mouth=true;eoL=0.4;eoR=0.42;ed=0.52;} /* siku menekuk tegas di depan torso */
+   mouth=true;eoL=0.3;eoR=0.3;ed=0.44;} /* siku menekuk tegas di depan torso */
+ else if(pose==='terima'){ /* gestur menerima sodoran: dua tangan terulur */
+  L=V(-0.58,0.68,0.9);R=V(0.58,0.68,0.9);eoL=eoR=0.34;ed=0.4;}
  else if(pose==='lambai'){
   R=V(0.98+Math.sin(tt*7)*0.16,1.48,0.52);L=V(-0.8,0.24,0.46);ed=0.3;}
  else{var idl=Math.sin(tt*2.6)*0.07;
@@ -1128,8 +1131,8 @@ function poseAt(who,t){
  if(t<9.6)return 'lipat';
  if(t<21.7)return 'diam';
  if(t<35.5)return 'lipat';
- if(t<38.2)return 'diam';
- if(t<42.2)return 'makan';
+ if(t<38.2)return 'terima';
+  if(t<42.2)return 'makan';
  if(t<44.0)return 'jinjit';
  if(t<45.9)return 'kaget';
  return 'lambai';}
@@ -1204,37 +1207,37 @@ function frame(){
  var sodorF=t>=35.5&&t<38.2;
  if(makanLock){ /* tunduk NYATA: leher + kepala + badan condong ke mangkuk;
     sumpit mengikuti mulut aktual, jadi kontak tidak bergeser */
-  dimas.neck.rotation.set(0.32,0,0.03);rara.neck.rotation.set(0.36,0,-0.04);
-  dimas.headG.rotation.x=0.14;rara.headG.rotation.x=0.16;
-  dimas.body.rotation.x+=0.06;rara.body.rotation.x+=0.06; /* tunduk sedang: wajah+mulut terlihat */
-  dimas.headG.position.y=0.58;rara.headG.position.y=0.58;}
+  dimas.neck.rotation.set(0.48,0,0.03);rara.neck.rotation.set(0.52,0,-0.04);
+  dimas.headG.rotation.x=0.22;rara.headG.rotation.x=0.24;
+  dimas.body.rotation.x+=0.1;rara.body.rotation.x+=0.1; /* tunduk sedang nyata, wajah tetap terlihat */ /* tunduk sedang: wajah+mulut terlihat */
+  dimas.headG.position.y=0.66;rara.headG.position.y=0.66;}
  else if(sodorF){ /* mata + kepala melihat mangkuk yang disodorkan */
   dimas.neck.rotation.set(0.3,0,0.02);dimas.headG.rotation.x=0.12;
   rara.neck.rotation.set(0.24,-0.34,-0.03);rara.headG.rotation.x=0.1;
-  dimas.headG.position.y=0.58;rara.headG.position.y=0.58;}
+  dimas.headG.position.y=0.66;rara.headG.position.y=0.66;}
  else{
   dimas.headG.rotation.x=0;rara.headG.rotation.x=0;
-  dimas.headG.position.y=0.58+Math.sin(tt*2.6-0.9)*0.02;
-  rara.headG.position.y=0.58+Math.sin(tt*2.6+1.1)*0.02;}
+  dimas.headG.position.y=0.66+Math.sin(tt*2.6-0.9)*0.02;
+  rara.headG.position.y=0.66+Math.sin(tt*2.6+1.1)*0.02;}
  var blinkD=(tt%3.1)<0.13,blinkR=((tt+1.4)%3.7)<0.13;
  var makanF=t>=38.2&&t<42.2;
  var chew=makanF?1+Math.round(Math.abs(Math.sin(tt*6))*2):0;
- dimas.face.draw(makanF?'normal':(blinkD&&!talkD?'sleepy':exprAt('DIMAS',t)),
-  talkD?Math.round(Math.abs(Math.sin(tt*10.5))*3):chew,(makanF||sodorF)?1:0);
- rara.face.draw(makanF?'normal':(blinkR&&!talkR?'sleepy':exprAt('RARA',t)),
-  talkR?Math.round(Math.abs(Math.sin(tt*10.5+2))*3):chew,(makanF||sodorF)?1:0);
+ dimas.face.draw((makanF||sodorF)?'normal':(blinkD&&!talkD?'sleepy':exprAt('DIMAS',t)), /* mata terbuka ke mangkuk saat sodoran */
+  makanF?2:(talkD?Math.round(Math.abs(Math.sin(tt*10.5))*3):chew), /* mulut terbuka saat makan */(makanF||sodorF)?1:0);
+ rara.face.draw((makanF||sodorF)?'normal':(blinkR&&!talkR?'sleepy':exprAt('RARA',t)),
+  makanF?2:(talkR?Math.round(Math.abs(Math.sin(tt*10.5+2))*3):chew),(makanF||sodorF)?1:0);
  dimas.sweat.visible=t>25&&t<29.8;
  if(dimas.sweat.visible)dimas.sweat.position.y=Math.sin(tt*8)*0.05;
  apple.visible=t<9.6;
  tableG.visible=t>=38.2&&t<42.2;
  offerBowl.visible=t>=35.5&&t<38.2;
- offerBowl.userData.puffs.forEach(function(pf,pi){var ph3=(tt*0.35+pi/3)%1;pf.visible=offerBowl.visible;pf.position.y=0.66+ph3*0.32;pf.position.x=pf.userData.bx+Math.sin(tt*2+pi*2.1)*0.03;pf.material.opacity=0.38*(1-ph3*0.5);pf.scale.set(0.85+ph3*0.35,1.3+ph3*0.4,0.85+ph3*0.35);}); /* uap sodoran terbaca */
+ offerBowl.userData.puffs.forEach(function(pf,pi){var ph3=(tt*0.35+pi/3)%1;pf.visible=offerBowl.visible;pf.position.y=0.66+ph3*0.32;pf.position.x=pf.userData.bx+Math.sin(tt*2+pi*2.1)*0.03;pf.material.opacity=0.55*(1-ph3*0.45);pf.scale.set(0.85+ph3*0.35,1.3+ph3*0.4,0.85+ph3*0.35);}); /* uap sodoran terbaca */
  packetG.visible=!offerBowl.visible; /* kemasan tidak menggantung di bawah sodoran */
  if(offerBowl.visible){
   offerBowl.position.set(
    (dimas.armL.hand.x+dimas.armR.hand.x)/2,
-   (dimas.armL.hand.y+dimas.armR.hand.y)/2-0.3, /* mangkuk di antara mitten, kontak sisi */
-   (dimas.armL.hand.z+dimas.armR.hand.z)/2);}
+   (dimas.armL.hand.y+dimas.armR.hand.y)/2-0.22, /* mangkuk di antara mitten, kontak sisi */
+   (dimas.armL.hand.z+dimas.armR.hand.z)/2+0.06); /* isi+uap terlihat dari kamera */}
  chopD.visible=chopR.visible=(t>=38.2&&t<42.2); /* sumpit tampil penuh 4 dtk adegan makan */
  if(chopD.visible){
   /* SUMPIT MENGIKUTI MULUT AKTUAL: posisi mulut dihitung dari
@@ -1251,23 +1254,23 @@ function frame(){
    var cyc=((t-38.2)+(c.phase>1?1.0:0))%2.0; /* bergantian: satu angkat, satu celup */
    var lift=cyc<0.35?cyc/0.35:(cyc<1.35?1:(cyc<1.7?1-(cyc-1.35)/0.35:0));
    lift=lift*lift*(3-2*lift);
-   var dipY=c.phase>1?0.6:0.56,dipZ=c.phase>1?1.3:1.2; /* target celup eksplisit di mangkuk meja */
+   var dipY=0.62,dipZ=1.45; /* ujung celup terlihat masuk kuah, tidak hilang belakang bibir */ /* target celup eksplisit di mangkuk meja */
    cp[0].position.set(
     lerp(0.26,mouthB.x+0.26,lift),
-    lerp(dipY,mouthB.y+0.08,lift)+Math.sin(tt*3.2+c.phase)*0.015*lift,
+    lerp(dipY,mouthB.y+0.0,lift) /* helai tepat masuk mulut terbuka */+Math.sin(tt*3.2+c.phase)*0.015*lift,
     lerp(dipZ,mouthB.z-0.04,lift)); /* ujung sumpit (lokal -0.26,0.02,0.12) masuk kuah saat celup */
    cp[0].rotation.set(0,0,0);
    cp[0].userData.noodles.visible=lift>0.25;
    cp[0].userData.noodles.scale.y=0.35+lift*0.65;
    var grip=new THREE.Vector3(cp[0].position.x+0.34,cp[0].position.y-0.12,cp[0].position.z-0.02);
    c.armR.hand.copy(grip);
-   c.armR.setHand(grip,1,0.42,0.52,true);});}
+   c.armR.setHand(grip,1,0.3,0.44,true);});}
   if(tableG.visible)[bowlA,bowlB].forEach(function(bw,bi){
    bw.userData.puffs.forEach(function(pf,pi){
     var ph2=(tt*0.35+pi/3)%1; /* fase sama kedua mangkuk: uap seimbang */
     pf.position.y=0.66+ph2*0.32;
     pf.position.x=pf.userData.bx+Math.sin(tt*2+pi*2.1)*0.03;
-    pf.visible=true;pf.material.opacity=0.38*(1-ph2*0.5);
+    pf.visible=true;pf.material.opacity=0.55*(1-ph2*0.45); /* uap seimbang kedua mangkuk */
     pf.scale.set(0.85+ph2*0.35,1.3+ph2*0.4,0.85+ph2*0.35);});});
   /* dapur hidup: uap, bungkus mie, jam, lampu */
  for(var i=0;i<steamN;i++){
