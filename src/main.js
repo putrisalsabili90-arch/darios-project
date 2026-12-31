@@ -1134,6 +1134,8 @@ let buoyancyMul = 1;
 let swimSpeedMul = 1;
 let swimSplashMul = 1;
 let swimRippleTimer = 0;
+let outlineMul = 1;
+let outlineMeshes = [];
 let blobShadow = null;
 let shadowOpacity = 0.55;
 let squashMul = 1;
@@ -1458,6 +1460,18 @@ function spawnDario() {
     player.group.add(model);
     player.model = model;
     player.limbs = setupBlenderLimbs(model);
+    // Cartoon outline: inverted hull around every character mesh.
+    outlineMeshes = [];
+    const outlineMat = new THREE.MeshBasicMaterial({ color: 0x1a1426, side: THREE.BackSide });
+    const meshes = [];
+    model.traverse((node) => { if (node.isMesh) meshes.push(node); });
+    for (const mesh of meshes) {
+      const hull = new THREE.Mesh(mesh.geometry, outlineMat);
+      hull.scale.setScalar(1 + 0.035 * outlineMul);
+      hull.visible = outlineMul > 0;
+      mesh.add(hull);
+      outlineMeshes.push(hull);
+    }
   }, undefined, () => {
     const fallback = buildDario();
     player.group.add(fallback);
@@ -1754,6 +1768,20 @@ bindSlider("limbSwing", times, (v) => { limbSwingMul = v; });
 bindSlider("buoyancy", times, (v) => { buoyancyMul = v; });
 bindSlider("swimSpeed", times, (v) => { swimSpeedMul = v; });
 bindSlider("swimSplash", times, (v) => { swimSplashMul = v; });
+bindSlider("outline", times, (v) => {
+  outlineMul = v;
+  for (const hull of outlineMeshes) {
+    hull.scale.setScalar(1 + 0.035 * v);
+    hull.visible = v > 0;
+  }
+});
+const applyGrade = () => {
+  const sat = document.getElementById("s-saturation").value;
+  const con = document.getElementById("s-contrast").value;
+  canvas.style.filter = `saturate(${sat}%) contrast(${con}%)`;
+};
+bindSlider("saturation", (v) => `${Math.round(v)}%`, applyGrade);
+bindSlider("contrast", (v) => `${Math.round(v)}%`, applyGrade);
 bindSlider("secondary", times, (v) => { secondaryMul = v; });
 bindSlider("shadow", (v) => `${Math.round(v)}%`, (v) => { shadowOpacity = v / 100; });
 bindSlider("squash", times, (v) => { squashMul = v; });
